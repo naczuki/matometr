@@ -764,7 +764,7 @@
   .grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 22px;
   }
 
   /* 空状態・エラー */

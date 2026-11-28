@@ -14,7 +14,7 @@
 
 <div class="tab-bar">
   <div class="tab-label">
-    <span class="label-text">新着順</span>
+    <h1 class="label-text">新着のまとめ</h1>
     <span class="label-line" aria-hidden="true"></span>
   </div>
   <a
@@ -32,7 +32,7 @@
   .tab-bar {
     max-width: var(--col);
     margin: 0 auto;
-    padding: 24px 20px 0;
+    padding: 28px 20px 0;
     display: flex;
     align-items: center;
     gap: 12px;
@@ -49,11 +49,13 @@
   }
 
   .label-text {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--ink2);
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ink);
     white-space: nowrap;
     line-height: 1;
+    letter-spacing: 0.02em;
     font-family: var(--font-ui);
   }
 
@@ -68,9 +70,9 @@
     color: #fff;
     border: none;
     border-radius: var(--radius-btn);
-    padding: 8px 18px;
+    padding: 9px 20px;
     font-family: var(--font-ui);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 700;
     cursor: pointer;
     text-decoration: none;

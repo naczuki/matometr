@@ -32,6 +32,8 @@
   $: displayFavCount = matome.favCount + favDelta;
   // 収録件数を、カードの後ろに重なる紙の枚数で表す（〜4件: なし / 5〜19件: 1枚 / 20件〜: 2枚）。
   $: sheets = matome.postCount >= 20 ? 2 : matome.postCount >= 5 ? 1 : 0;
+  // 紙のずれる向きをまとめごとに固定で変え、積んだ束らしく見せる。
+  $: tilt = matome.id.charCodeAt(matome.id.length - 1) % 2 === 0 ? 'l' : 'r';
 
   function fallbackNpub(pubkey: string): string {
     try {
@@ -42,7 +44,7 @@
   }
 </script>
 
-<div class="stack" data-sheets={sheets}>
+<div class="stack" data-sheets={sheets} data-tilt={tilt}>
   <a href="{base}/{matome.naddr}" class="card">
     <div class="author">
       <Avatar pubkey={matome.pubkey} {picture} name={displayName} size={28} />
@@ -99,50 +101,41 @@
 </div>
 
 <style>
-  /* まとめ＝ポストの束。件数が多いまとめほど、カードの下に紙が重なって見える。
+  /* まとめ＝ポストの束。件数が多いまとめほど、カードの後ろに紙が重なって見える。
      紙は .stack の重なりの中でカードの後ろに置く（isolation で外へ漏らさない）。 */
   .stack {
     position: relative;
     isolation: isolate;
+    --t1: 0.6deg;
+    --t2: -0.8deg;
   }
 
-  .stack[data-sheets='1'] {
-    padding-bottom: 4px;
-  }
-
-  .stack[data-sheets='2'] {
-    padding-bottom: 8px;
+  .stack[data-tilt='l'] {
+    --t1: -0.6deg;
+    --t2: 0.75deg;
   }
 
   .stack::before,
   .stack::after {
     content: '';
     position: absolute;
-    height: 24px;
+    inset: 0;
     border-radius: var(--radius-card);
-    box-shadow: var(--shadow-tappable);
-    z-index: -1;
+    box-shadow: var(--shadow-paper);
     display: none;
-    transition: transform 0.18s ease-out;
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   .stack::before {
-    left: 7px;
-    right: 7px;
-    bottom: 0;
     background: var(--sheet);
-  }
-
-  .stack[data-sheets='2']::before {
-    bottom: 4px;
+    z-index: -1;
+    transform: translateY(4px) rotate(var(--t1));
   }
 
   .stack::after {
-    left: 15px;
-    right: 15px;
-    bottom: 0;
     background: var(--sheet2);
     z-index: -2;
+    transform: translateY(8px) rotate(var(--t2));
   }
 
   .stack[data-sheets='1']::before,
@@ -153,11 +146,11 @@
 
   /* 触れると束が少しほぐれる。 */
   .stack:hover::before {
-    transform: translateY(2px);
+    transform: translateY(6px) rotate(calc(var(--t1) * 2));
   }
 
   .stack:hover::after {
-    transform: translateY(4px);
+    transform: translateY(11px) rotate(calc(var(--t2) * 2));
   }
 
   .card {
@@ -166,17 +159,19 @@
     background: var(--surface);
     border: none;
     border-radius: var(--radius-card);
-    padding: 16px 18px 14px;
+    padding: 18px 20px 16px;
     cursor: pointer;
-    /* シャドウ = タップできる面。 */
     box-shadow: var(--shadow-tappable);
     text-decoration: none;
     color: inherit;
-    transition: box-shadow 0.15s;
+    transition:
+      box-shadow 0.18s,
+      transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  .card:hover {
+  .stack:hover .card {
     box-shadow: var(--shadow-tappable-hover);
+    transform: translateY(-2px);
   }
 
   .card:hover .title {
@@ -219,12 +214,15 @@
 
   .title {
     font-family: var(--font-ui);
-    font-size: 17px;
+    font-size: 18px;
     font-weight: 800;
     color: var(--ink);
     line-height: 1.45;
     margin-bottom: 6px;
     overflow-wrap: break-word;
+    /* 日本語のタイトルを文節で折り返す（対応ブラウザのみ）。 */
+    word-break: auto-phrase;
+    text-wrap: pretty;
     transition: color 0.12s;
   }
 

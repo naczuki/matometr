@@ -441,6 +441,9 @@
       copiedJson = false;
     }, 1500);
   }
+
+  // 表紙の後ろに重なる紙の枚数。一覧のカード（MatomeCard）と同じ基準。
+  $: coverSheets = !matome ? 0 : matome.postCount >= 20 ? 2 : matome.postCount >= 5 ? 1 : 0;
 </script>
 
 <svelte:window on:click={handleDocClick} />
@@ -593,7 +596,7 @@
       <div class="state-text">まとめが見つかりませんでした</div>
     </div>
   {:else}
-    <div class="detail-header">
+    <div class="detail-header" data-sheets={coverSheets}>
       <div class="detail-title">
         {matome.title}
         {#if isLongForm}
@@ -998,6 +1001,8 @@
     max-width: var(--col);
     margin: 0 auto;
     padding: 20px 20px 64px;
+    /* 表紙の後ろの紙（::before / ::after）をこの中に閉じ込める。 */
+    isolation: isolate;
   }
 
   .nav-row {
@@ -1147,18 +1152,51 @@
   }
 
   /* ===== 詳細ヘッダー ===== */
+  /* まとめの表紙。一覧のカードと同じく、件数に応じて後ろに紙が重なる。 */
   .detail-header {
+    position: relative;
     background: var(--surface);
-    /* 読むだけの面。フラットにする。 */
     border: none;
     border-radius: var(--radius-card);
-    padding: 26px 24px 20px;
-    margin-bottom: 20px;
+    box-shadow: var(--shadow-tappable);
+    padding: 28px 26px 20px;
+    margin-bottom: 28px;
+  }
+
+  .detail-header[data-sheets='1']::before,
+  .detail-header[data-sheets='2']::before,
+  .detail-header[data-sheets='2']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-paper);
+    pointer-events: none;
+  }
+
+  .detail-header::before {
+    background: var(--sheet);
+    z-index: -1;
+    transform: translateY(4px) rotate(0.7deg);
+  }
+
+  .detail-header::after {
+    background: var(--sheet2);
+    z-index: -2;
+    transform: translateY(7px) rotate(-0.9deg);
   }
 
   @media (max-width: 640px) {
     .detail-header {
       padding: 22px 18px 18px;
+    }
+
+    .detail-header::before {
+      transform: translateY(4px) rotate(1deg);
+    }
+
+    .detail-header::after {
+      transform: translateY(7px) rotate(-1.2deg);
     }
   }
 
@@ -1168,13 +1206,16 @@
     position: relative;
     z-index: 1;
     font-family: var(--font-ui);
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 800;
     color: var(--ink);
-    line-height: 1.4;
+    line-height: 1.38;
     letter-spacing: 0.01em;
     margin-bottom: 8px;
     overflow-wrap: break-word;
+    /* 日本語の見出しを文節で折り返す（対応ブラウザのみ）。 */
+    word-break: auto-phrase;
+    text-wrap: pretty;
   }
 
   @media (max-width: 640px) {
@@ -1757,10 +1798,11 @@
   }
 
   .block-comment {
-    padding: 12px 16px;
-    background: var(--accent-mid);
+    padding: 14px 18px;
+    border-radius: var(--radius-card);
+    background: var(--accent-pale);
     font-size: 16px;
-    color: var(--ink2);
+    color: var(--ink);
     line-height: 1.85;
     margin: 16px 4px 14px 4px;
     white-space: pre-wrap;

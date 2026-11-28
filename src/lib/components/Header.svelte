@@ -238,11 +238,11 @@
   }
 
   .logo-text {
-    font-family: var(--font-ui);
-    font-weight: 800;
-    font-size: 22px;
+    font-family: var(--font-nos);
+    font-weight: 400;
+    font-size: 21px;
     color: var(--accent);
-    letter-spacing: -0.02em;
+    letter-spacing: 0.01em;
     line-height: 1;
   }
 
@@ -272,11 +272,15 @@
     font-size: 13px;
     font-weight: 700;
     cursor: pointer;
-    transition: background 0.12s;
+    box-shadow: var(--shadow-btn);
+    transition:
+      background 0.12s,
+      box-shadow 0.12s;
   }
 
   .btn-login:hover {
     background: var(--accent-dark);
+    box-shadow: var(--shadow-btn-hover);
   }
 
   .user-avatar-btn {

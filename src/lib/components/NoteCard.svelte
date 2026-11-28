@@ -752,8 +752,9 @@
     /* 読むだけの面なので枠線もシャドウも持たせない。 */
     border: none;
     border-radius: var(--radius-card);
-    padding: 26px 18px 18px;
-    margin-bottom: 12px;
+    box-shadow: var(--shadow-paper);
+    padding: 28px 20px 16px;
+    margin-bottom: 14px;
   }
 
   /* 直上が親/兄弟リプのときだけ 1 段（深さに関わらず固定幅）。 */
@@ -764,8 +765,8 @@
   /* ナンバリングは左上の角に控えめに添える（グレー・背景なし）。 */
   .note-num {
     position: absolute;
-    top: 9px;
-    left: 18px;
+    top: 10px;
+    left: 20px;
     font-size: 11px;
     font-weight: 700;
     color: var(--ink3);

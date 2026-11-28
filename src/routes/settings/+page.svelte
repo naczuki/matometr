@@ -211,7 +211,7 @@
   .page {
     max-width: var(--col);
     margin: 0 auto;
-    padding: 24px 16px 40px;
+    padding: 28px 20px 40px;
   }
 
   .page-title {
