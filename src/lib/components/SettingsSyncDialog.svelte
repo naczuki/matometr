@@ -186,7 +186,7 @@
 
   .error {
     font-size: 13px;
-    color: #dc2626;
+    color: var(--danger);
     margin: 12px 0 0;
   }
 </style>

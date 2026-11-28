@@ -201,7 +201,9 @@
 
 <style>
   header {
-    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 88%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(12px);
+    backdrop-filter: saturate(1.4) blur(12px);
     border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
@@ -209,8 +211,9 @@
     box-shadow: var(--shadow-header);
   }
 
+  /* 本文と同じ列幅にして、ロゴの左端とカードの左端をそろえる。 */
   .inner {
-    max-width: 960px;
+    max-width: var(--col);
     margin: 0 auto;
     padding: 0 20px;
     height: 56px;
@@ -225,6 +228,7 @@
     align-items: center;
     gap: 10px;
     text-decoration: none;
+    border-radius: 6px;
   }
 
   .logo-stack {
@@ -371,11 +375,11 @@
   }
 
   .dropdown-item.danger {
-    color: #dc2626;
+    color: var(--danger);
   }
 
   .dropdown-item.danger:hover {
-    background: #fff5f5;
+    background: var(--danger-pale);
   }
 
   .dropdown-divider {

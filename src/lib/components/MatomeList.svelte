@@ -482,7 +482,7 @@
 
 <style>
   .matome-grid {
-    max-width: 720px;
+    max-width: var(--col);
     margin: 0 auto;
     padding: 16px 20px 48px;
     display: grid;
@@ -491,7 +491,7 @@
   }
 
   .state-wrap {
-    max-width: 720px;
+    max-width: var(--col);
     margin: 48px auto;
     padding: 0 20px;
     text-align: center;
@@ -509,7 +509,7 @@
   }
 
   .load-more-wrap {
-    max-width: 720px;
+    max-width: var(--col);
     margin: 0 auto;
     padding: 0 20px 48px;
     display: flex;

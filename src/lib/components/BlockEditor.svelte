@@ -637,7 +637,7 @@
 
   .sort-error {
     font-size: 12px;
-    color: #dc2626;
+    color: var(--danger);
     margin: 0 0 8px;
     font-family: var(--font-ui);
   }
@@ -988,9 +988,9 @@
   }
 
   .delete-btn:hover {
-    border-color: #dc2626;
-    color: #dc2626;
-    background: #fff5f5;
+    border-color: var(--danger);
+    color: var(--danger);
+    background: var(--danger-pale);
   }
 
   .add-buttons {

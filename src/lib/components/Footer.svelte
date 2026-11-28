@@ -46,7 +46,7 @@
   }
 
   .inner {
-    max-width: 720px;
+    max-width: var(--col);
     margin: 0 auto;
     display: flex;
     align-items: center;

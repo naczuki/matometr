@@ -770,6 +770,7 @@
     font-weight: 700;
     color: var(--ink3);
     font-family: var(--font-ui);
+    font-variant-numeric: tabular-nums;
   }
 
   .reply-row {

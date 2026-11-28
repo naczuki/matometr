@@ -209,7 +209,7 @@
 
 <style>
   .page {
-    max-width: 720px;
+    max-width: var(--col);
     margin: 0 auto;
     padding: 24px 16px 40px;
   }
@@ -346,7 +346,7 @@
 
   .sync-error {
     font-size: 12px;
-    color: #dc2626;
+    color: var(--danger);
     margin: 10px 0 0;
   }
 
@@ -370,7 +370,7 @@
 
   .save-error {
     font-size: 12px;
-    color: #dc2626;
+    color: var(--danger);
     margin: 0;
     flex: 1;
     min-width: 0;

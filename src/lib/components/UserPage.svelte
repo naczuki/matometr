@@ -505,7 +505,7 @@
 
 <style>
   .page {
-    max-width: 720px;
+    max-width: var(--col);
     margin: 0 auto;
     padding: 20px 20px 64px;
   }

@@ -236,7 +236,7 @@
   }
 
   .page {
-    max-width: 720px;
+    max-width: var(--col);
     margin: 0 auto;
     padding: 24px 16px 80px;
   }
@@ -308,9 +308,9 @@
 
   .publish-error {
     font-size: 13px;
-    color: #dc2626;
-    background: #fff5f5;
-    border: 1px solid #fecaca;
+    color: var(--danger);
+    background: var(--danger-pale);
+    border: 1px solid var(--danger-border);
     border-radius: 10px;
     padding: 10px 14px;
     margin-bottom: 12px;

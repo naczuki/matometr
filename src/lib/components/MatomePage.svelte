@@ -995,7 +995,7 @@
 
 <style>
   .wrap {
-    max-width: 720px;
+    max-width: var(--col);
     margin: 0 auto;
     padding: 20px 20px 64px;
   }
@@ -1068,13 +1068,13 @@
 
   .mgmt-btn-delete {
     background: var(--surface);
-    color: #dc2626;
-    border: 1.5px solid #fca5a5;
+    color: var(--danger);
+    border: 1.5px solid var(--danger-border);
   }
 
   .mgmt-btn-delete:hover {
-    background: #fff5f5;
-    border-color: #dc2626;
+    background: var(--danger-pale);
+    border-color: var(--danger);
   }
 
   .edit-menu-wrap {
@@ -1152,8 +1152,14 @@
     /* 読むだけの面。フラットにする。 */
     border: none;
     border-radius: var(--radius-card);
-    padding: 22px 24px;
+    padding: 26px 24px 20px;
     margin-bottom: 20px;
+  }
+
+  @media (max-width: 640px) {
+    .detail-header {
+      padding: 22px 18px 18px;
+    }
   }
 
   /* app.css の太字対策 transform で .detail-title と後続の作者名がそれぞれ重なりの層を作るため、
@@ -1162,11 +1168,19 @@
     position: relative;
     z-index: 1;
     font-family: var(--font-ui);
-    font-size: 20px;
+    font-size: 24px;
     font-weight: 800;
     color: var(--ink);
     line-height: 1.4;
-    margin-bottom: 7px;
+    letter-spacing: 0.01em;
+    margin-bottom: 8px;
+    overflow-wrap: break-word;
+  }
+
+  @media (max-width: 640px) {
+    .detail-title {
+      font-size: 21px;
+    }
   }
 
   /* 長文記事ラベル。チップスは .detail-title 基準で配置し、狭い画面でもはみ出さない。 */
@@ -1450,9 +1464,9 @@
 
   .dialog-error {
     font-size: 13px;
-    color: #dc2626;
-    background: #fff5f5;
-    border: 1px solid #fecaca;
+    color: var(--danger);
+    background: var(--danger-pale);
+    border: 1px solid var(--danger-border);
     border-radius: 8px;
     padding: 8px 12px;
     margin-bottom: 12px;
@@ -1490,6 +1504,7 @@
     padding: 9px 18px;
     border: none;
     border-radius: var(--radius-btn);
+    /* 白文字を載せる塗りなので、ダークモードでも濃い赤のままにする。 */
     background: #dc2626;
     color: #fff;
     font-size: 14px;

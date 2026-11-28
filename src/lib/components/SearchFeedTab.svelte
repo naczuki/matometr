@@ -337,6 +337,6 @@
   .search-error {
     margin: 4px 0 0;
     font-size: 12px;
-    color: #dc2626;
+    color: var(--danger);
   }
 </style>
