@@ -17,8 +17,6 @@
 
   /* 切り抜きを貼っていくノートの紙。アクセントになじむ薄いオレンジ。 */
   --bg: #fff6ef;
-  /* 方眼の罫。 */
-  --grid: rgba(234, 108, 30, 0.07);
   --surface: #ffffff;
   --ink: #221e1b;
   --ink2: #57514b;
@@ -85,7 +83,6 @@
     --accent-mid: #3d2617;
 
     --bg: #171513;
-    --grid: rgba(255, 240, 225, 0.035);
     --surface: #221f1c;
     --ink: #f5f2ee;
     --ink2: #d3ccc4;
@@ -158,13 +155,7 @@ html {
 
 body {
   font-family: var(--font-body);
-  background-color: var(--bg);
-  /* 方眼ノート。切り抜いたポストを貼っていく台紙。 */
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: center top;
+  background: var(--bg);
   color: var(--ink);
   font-size: 16px;
   line-height: 1.7;
