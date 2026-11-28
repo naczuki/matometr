@@ -15,19 +15,19 @@
   --accent-pale: #fff4ec;
   --accent-mid: #ffe4d0;
 
-  /* 切り抜きを貼っていくノートの紙。暖色に寄せすぎず、オレンジが映える生成り。 */
-  --bg: #f6f5f2;
+  /* 切り抜きを貼っていくノートの紙。アクセントになじむ薄いオレンジ。 */
+  --bg: #fff6ef;
   /* 方眼の罫。 */
-  --grid: rgba(87, 72, 58, 0.055);
+  --grid: rgba(234, 108, 30, 0.07);
   --surface: #ffffff;
   --ink: #221e1b;
   --ink2: #57514b;
   /* 日付・件数などの補足。白地で 4:1 を確保する。 */
   --ink3: #847b73;
   /* 罫線や飾りなど、読ませない要素だけに使う一番薄い色。 */
-  --ink4: #c9c1b8;
-  --border: #ebe6e0;
-  --border2: #ddd5cc;
+  --ink4: #d2c1b3;
+  --border: #f2e5da;
+  --border2: #e6d5c7;
   --repost: #16a34a;
 
   /* 削除・エラーなど取り消せない操作の色。 */
@@ -37,9 +37,9 @@
   --danger-border: #fecaca;
 
   /* まとめの後ろに重なる紙（件数の多さを表す）。 */
-  --sheet: #fbfaf8;
-  --sheet2: #f1eee9;
-  --sheet-edge: #e4ded6;
+  --sheet: #fffbf8;
+  --sheet2: #fdf0e6;
+  --sheet-edge: #f0dccb;
 
   /* ヘッダーとページ本文の列幅。ロゴと本文の左端をそろえる。 */
   --col: 720px;
@@ -52,7 +52,7 @@
   --radius-card: 14px;
   --radius-btn: 9999px;
 
-  --note-chevron: #c9c1b8;
+  --note-chevron: #d2c1b3;
 
   /* 暖色の枠線。テキストボックス共通の枠と、引用ポスト等の入れ子の面の区別に使う。 */
   --border-warm: rgba(214, 140, 84, 0.32);
@@ -64,17 +64,17 @@
   --shadow-fab-hover: 0 6px 18px rgba(249, 115, 22, 0.45);
   /* 紙の影。縁の 1px と、下に落ちるやわらかい影の二層。 */
   --shadow-tappable:
-    0 0 0 1px rgba(87, 72, 58, 0.07), 0 1px 2px rgba(87, 72, 58, 0.06),
-    0 6px 16px -8px rgba(87, 72, 58, 0.18);
+    0 0 0 1px rgba(194, 110, 50, 0.095), 0 1px 2px rgba(194, 110, 50, 0.081),
+    0 6px 16px -8px rgba(194, 110, 50, 0.243);
   --shadow-tappable-hover:
-    0 0 0 1px rgba(249, 115, 22, 0.28), 0 2px 4px rgba(87, 72, 58, 0.06),
-    0 14px 28px -12px rgba(87, 72, 58, 0.28);
-  --shadow-paper: 0 0 0 1px rgba(87, 72, 58, 0.07), 0 1px 2px rgba(87, 72, 58, 0.05);
+    0 0 0 1px rgba(249, 115, 22, 0.28), 0 2px 4px rgba(194, 110, 50, 0.081),
+    0 14px 28px -12px rgba(194, 110, 50, 0.378);
+  --shadow-paper: 0 0 0 1px rgba(194, 110, 50, 0.095), 0 1px 2px rgba(194, 110, 50, 0.068);
   --shadow-comment: 0 0 0 1px rgba(234, 88, 12, 0.12);
-  --shadow-popover: 0 0 0 1px rgba(87, 72, 58, 0.06), 0 12px 32px -8px rgba(40, 30, 20, 0.2);
-  --shadow-dialog-sm: 0 16px 40px -8px rgba(40, 30, 20, 0.28);
-  --shadow-modal: 0 24px 64px -12px rgba(40, 30, 20, 0.35);
-  --shadow-header: 0 1px 0 rgba(87, 72, 58, 0.04);
+  --shadow-popover: 0 0 0 1px rgba(194, 110, 50, 0.081), 0 12px 32px -8px rgba(70, 35, 10, 0.2);
+  --shadow-dialog-sm: 0 16px 40px -8px rgba(70, 35, 10, 0.28);
+  --shadow-modal: 0 24px 64px -12px rgba(70, 35, 10, 0.35);
+  --shadow-header: 0 1px 0 rgba(194, 110, 50, 0.054);
 }
 
 @media (prefers-color-scheme: dark) {
