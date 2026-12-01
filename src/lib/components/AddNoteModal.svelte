@@ -444,7 +444,7 @@
   .paste-error {
     margin: 4px 0 0;
     font-size: 12px;
-    color: #dc2626;
+    color: var(--danger);
   }
 
   .pending {
@@ -503,8 +503,8 @@
   }
 
   .pending-remove:hover {
-    border-color: #dc2626;
-    color: #dc2626;
+    border-color: var(--danger);
+    color: var(--danger);
   }
 
   .foot {

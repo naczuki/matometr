@@ -935,23 +935,19 @@
 
   .mention-link {
     color: var(--accent);
-    text-decoration: none;
-    font-weight: 600;
-  }
-
-  .mention-link:hover {
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    font-weight: 600;
   }
 
   .naddr-link {
     color: var(--accent);
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     font-size: 14px;
     word-break: break-all;
-  }
-
-  .naddr-link:hover {
-    text-decoration: underline;
   }
 
   .note-videos {
@@ -1016,13 +1012,11 @@
 
   .url-link {
     color: var(--accent);
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     word-break: break-all;
     font-size: 14px;
-  }
-
-  .url-link:hover {
-    text-decoration: underline;
   }
 
   .emoji-img {
@@ -1145,11 +1139,9 @@
     color: var(--accent);
     font-size: 11px;
     word-break: break-all;
-    text-decoration: none;
-  }
-
-  .img-error a:hover {
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
   }
 
   .load-placeholder {

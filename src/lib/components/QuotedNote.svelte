@@ -326,19 +326,15 @@
   .quote-ref-link,
   .naddr-link {
     color: var(--accent);
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     font-size: 14px;
   }
 
   .mention-link {
     font-weight: 600;
     font-size: inherit;
-  }
-
-  .mention-link:hover,
-  .quote-ref-link:hover,
-  .naddr-link:hover {
-    text-decoration: underline;
   }
 
   .media-grid {

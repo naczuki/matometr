@@ -1076,13 +1076,13 @@
 
   .mgmt-btn-delete {
     background: var(--surface);
-    color: #dc2626;
-    border: 1.5px solid #fca5a5;
+    color: var(--danger);
+    border: 1.5px solid var(--danger-border);
   }
 
   .mgmt-btn-delete:hover {
-    background: #fff5f5;
-    border-color: #dc2626;
+    background: var(--danger-pale);
+    border-color: var(--danger);
   }
 
   .edit-menu-wrap {
@@ -1458,9 +1458,9 @@
 
   .dialog-error {
     font-size: 13px;
-    color: #dc2626;
-    background: #fff5f5;
-    border: 1px solid #fecaca;
+    color: var(--danger);
+    background: var(--danger-pale);
+    border: 1px solid var(--danger-border);
     border-radius: 8px;
     padding: 8px 12px;
     margin-bottom: 12px;
@@ -1663,6 +1663,8 @@
   :global(.md-body a) {
     color: var(--accent);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     word-break: break-all;
   }
 
@@ -1789,6 +1791,8 @@
   :global(.block-comment-md a) {
     color: var(--accent);
     text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
     word-break: break-all;
   }
 

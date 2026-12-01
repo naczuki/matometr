@@ -21,10 +21,15 @@
   --surface: #ffffff;
   --ink: #1c1917;
   --ink2: #57534e;
-  --ink3: #a8a29e;
+  /* 補足の文字（日時・npub・ラベルなど）。白地・背景色の上で 4.5:1 以上になる濃さ。 */
+  --ink3: #78716c;
   --border: #f0e8e0;
   --border2: #e2d5cb;
   --repost: #16a34a;
+  /* エラー・削除。文字色は背景とのコントラスト 4.5:1 以上。 */
+  --danger: #dc2626;
+  --danger-pale: #fff5f5;
+  --danger-border: #fecaca;
 
   --font-ui: 'M PLUS Rounded 1c', sans-serif;
   --font-body: 'Noto Sans JP', sans-serif;
@@ -64,10 +69,13 @@
     --surface: #292524;
     --ink: #fafaf9;
     --ink2: #d6d3d1;
-    --ink3: #78716c;
+    --ink3: #a8a29e;
     --border: #44403c;
     --border2: #57534e;
     --repost: #4ade80;
+    --danger: #f87171;
+    --danger-pale: #3b1d1d;
+    --danger-border: #7f1d1d;
 
     --note-chevron: #65605c;
 

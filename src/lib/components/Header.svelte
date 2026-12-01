@@ -371,11 +371,11 @@
   }
 
   .dropdown-item.danger {
-    color: #dc2626;
+    color: var(--danger);
   }
 
   .dropdown-item.danger:hover {
-    background: #fff5f5;
+    background: var(--danger-pale);
   }
 
   .dropdown-divider {

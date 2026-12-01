@@ -330,7 +330,7 @@
   .row-error {
     grid-column: 1 / -1;
     font-size: 12px;
-    color: #dc2626;
+    color: var(--danger);
     margin: 0;
   }
 
@@ -350,7 +350,7 @@
   }
 
   .btn-delete:hover {
-    color: #dc2626;
+    color: var(--danger);
     background: var(--bg);
   }
 

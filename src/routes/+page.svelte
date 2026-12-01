@@ -49,7 +49,7 @@
   .label-text {
     font-size: 13px;
     font-weight: 500;
-    color: #bbb;
+    color: var(--ink3);
     white-space: nowrap;
     line-height: 1;
     font-family: var(--font-ui);
