@@ -35,6 +35,9 @@
         </svg>
       </a>
     </div>
+    <a class="notice" href="/THIRD_PARTY_NOTICES.txt" target="_blank" rel="noopener"
+      >ライセンス表示</a
+    >
   </div>
 </footer>
 
@@ -69,5 +72,16 @@
 
   .links a:hover {
     color: var(--accent);
+  }
+
+  .notice {
+    color: var(--ink3);
+    font-size: 0.75rem;
+    text-decoration: none;
+  }
+
+  .notice:hover {
+    color: var(--accent);
+    text-decoration: underline;
   }
 </style>
