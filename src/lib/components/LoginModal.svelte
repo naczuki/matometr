@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogFocus } from '$lib/actions/dialogFocus';
   import { createEventDispatcher } from 'svelte';
 
   export let launching: boolean = false;
@@ -20,7 +21,7 @@
   on:click={handleOverlayClick}
   on:keydown={(e) => e.key === 'Escape' && dispatch('close')}
 >
-  <div class="modal" role="dialog" aria-modal="true" aria-label="ログイン">
+  <div class="modal" role="dialog" use:dialogFocus aria-modal="true" aria-label="ログイン">
     <button class="modal-close" on:click={() => dispatch('close')} aria-label="閉じる">×</button>
     <h2 class="modal-title">まとめたーへようこそ</h2>
     <p class="modal-lead">

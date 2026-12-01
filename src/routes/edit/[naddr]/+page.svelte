@@ -188,15 +188,18 @@
 
 {#if !$currentUser}
   <div class="gate">
+    <h1 class="sr-only">まとめを編集</h1>
     <p class="gate-msg">編集するにはログインが必要です。</p>
     <a href="{base}/" class="btn-back">トップへ戻る</a>
   </div>
 {:else if loading}
   <div class="gate">
+    <h1 class="sr-only">まとめを編集</h1>
     <p class="gate-msg">読み込み中…</p>
   </div>
 {:else if error || denyReason}
   <div class="gate">
+    <h1 class="sr-only">まとめを編集</h1>
     <p class="gate-msg">{error || denyReason}</p>
     <a href="{base}/" class="btn-back">トップへ戻る</a>
   </div>
@@ -238,7 +241,7 @@
     <BlockEditor bind:blocks />
 
     {#if publishError}
-      <p class="publish-error">{publishError}</p>
+      <p class="publish-error" role="alert">{publishError}</p>
     {/if}
     <div class="action-bar">
       <a href="{base}/{naddr}" class="btn-cancel" on:click={handleCancelClick}>キャンセル</a>

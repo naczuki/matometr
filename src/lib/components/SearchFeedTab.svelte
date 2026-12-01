@@ -249,7 +249,7 @@
     </button>
   </div>
   {#if searchError}
-    <p class="search-error">{searchError}</p>
+    <p class="search-error" role="alert">{searchError}</p>
   {/if}
 </div>
 

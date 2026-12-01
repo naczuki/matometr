@@ -84,6 +84,12 @@
   $: repostCountText =
     reactionComplete || repostEvents.length > 0 ? String(repostEvents.length) : '';
 
+  // ボタンの見た目は数字だけなので、読み上げ用に何の数かを添える。
+  $: reactionTriggerLabel =
+    reactionCountText || repostCountText
+      ? `リアクション ${reactionCountText || 0}、リポスト ${repostCountText || 0}`
+      : 'リアクション・リポスト';
+
   function startReactions(): void {
     if (reactionHandle || !note) return;
     reactionLoading = true;
@@ -330,7 +336,18 @@
     }
   })();
 
-  function openMenu(e: Event): void {
+  let timeBtn: HTMLElement;
+
+  // メニューを閉じる。キーボードで操作していたときは、開いた日時ボタンにフォーカスを戻す。
+  function closeMenu(returnFocus: boolean): void {
+    if (!menuOpen) return;
+    menuOpen = false;
+    removeDocListener?.();
+    removeDocListener = null;
+    if (returnFocus) timeBtn?.focus();
+  }
+
+  function openMenu(e: Event, viaKeyboard = false): void {
     e.stopPropagation();
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     // 幅はクライアント名の長さで変わるので、描画後に実際の幅を測ってボタンの右端にそろえる
@@ -346,6 +363,7 @@
     removeDocListener = () => document.removeEventListener('click', handler);
     void tick().then(() => {
       if (menuEl) menuX = Math.max(8, rect.right - menuEl.offsetWidth);
+      if (viaKeyboard) menuEl?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
     });
   }
 
@@ -414,11 +432,17 @@
         class="note-time"
         role="button"
         tabindex="0"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
+        aria-label="{formatAbsoluteTime(note.createdAt)} の投稿メニュー"
+        bind:this={timeBtn}
         on:click={openMenu}
         on:keydown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            openMenu(e);
+            openMenu(e, true);
+          } else if (e.key === 'Escape') {
+            closeMenu(true);
           }
         }}
       >
@@ -559,6 +583,7 @@
         class="reaction-trigger"
         class:open={reactionsOpen}
         aria-expanded={reactionsOpen}
+        aria-label={reactionTriggerLabel}
         title="リアクション・リポストを表示"
         on:click|stopPropagation={toggleReactions}
       >
@@ -702,7 +727,9 @@
     role="menu"
     tabindex="-1"
     on:click|stopPropagation
-    on:keydown|stopPropagation
+    on:keydown|stopPropagation={(e) => {
+      if (e.key === 'Escape') closeMenu(true);
+    }}
   >
     {#if menuIds}
       {#each $openClients as client (client.id)}
@@ -710,12 +737,14 @@
           <!-- nostr: は端末のアプリに渡すので、新しいタブを開かない -->
           <a
             class="note-menu-item"
+            role="menuitem"
             href={fillOpenUrl(client.url, menuIds)}
             on:click={() => (menuOpen = false)}>{client.name}で開く</a
           >
         {:else}
           <a
             class="note-menu-item"
+            role="menuitem"
             href={fillOpenUrl(client.url, menuIds)}
             target="_blank"
             rel="noopener noreferrer"

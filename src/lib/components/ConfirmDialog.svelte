@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogFocus } from '$lib/actions/dialogFocus';
   import { createEventDispatcher, tick } from 'svelte';
 
   export let open: boolean;
@@ -29,6 +30,7 @@
   <div
     class="dialog-overlay"
     role="dialog"
+    use:dialogFocus
     aria-modal="true"
     aria-label={title}
     on:click|self={handleCancel}

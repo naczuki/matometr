@@ -169,6 +169,7 @@
 
 {#if !$currentUser}
   <div class="gate">
+    <h1 class="sr-only">まとめを作る</h1>
     <p class="gate-msg">まとめを作成するにはログインが必要です。</p>
     <a href="{base}/" class="btn-back">トップへ戻る</a>
   </div>
@@ -214,7 +215,7 @@
     <BlockEditor bind:blocks />
 
     {#if publishError}
-      <p class="publish-error">{publishError}</p>
+      <p class="publish-error" role="alert">{publishError}</p>
     {/if}
     <div class="action-bar">
       <a href="{base}/" class="btn-cancel" on:click={handleCancelClick}>キャンセル</a>

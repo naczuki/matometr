@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, tick } from 'svelte';
   import { base } from '$app/paths';
   import { browser } from '$app/environment';
   import { nip19 } from 'nostr-tools';
@@ -191,6 +191,23 @@
     if (tab === 'reactions') loadReactions();
   }
 
+  const TABS: UserTab[] = ['matomes', 'reactions'];
+
+  // タブは左右キーで切り替える（WAI-ARIA のタブパターン）。
+  async function handleTabKeydown(e: KeyboardEvent): Promise<void> {
+    const i = TABS.indexOf(activeTab);
+    let next: UserTab | null = null;
+    if (e.key === 'ArrowRight') next = TABS[(i + 1) % TABS.length];
+    else if (e.key === 'ArrowLeft') next = TABS[(i - 1 + TABS.length) % TABS.length];
+    else if (e.key === 'Home') next = TABS[0];
+    else if (e.key === 'End') next = TABS[TABS.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    switchTab(next);
+    await tick();
+    document.getElementById(`user-tab-${next}`)?.focus();
+  }
+
   onDestroy(() => {
     sub?.unsubscribe();
     favSub?.unsubscribe();
@@ -230,8 +247,25 @@
   let copyToast = false;
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   let removeNpubDocListener: (() => void) | null = null;
+  let npubBtn: HTMLButtonElement;
+  let npubMenuEl: HTMLElement;
 
-  function openNpubMenu(e: MouseEvent): void {
+  function closeNpubMenu(returnFocus: boolean): void {
+    npubMenuOpen = false;
+    removeNpubDocListener?.();
+    removeNpubDocListener = null;
+    if (returnFocus) npubBtn?.focus();
+  }
+
+  function handleWindowKeydown(e: KeyboardEvent): void {
+    if (e.key === 'Escape' && npubMenuOpen) closeNpubMenu(true);
+  }
+
+  async function openNpubMenu(e: MouseEvent): Promise<void> {
+    if (npubMenuOpen) {
+      closeNpubMenu(false);
+      return;
+    }
     e.stopPropagation();
     const MENU_W = 175;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -246,11 +280,16 @@
     };
     document.addEventListener('click', handler, { once: true });
     removeNpubDocListener = () => document.removeEventListener('click', handler);
+    // キーボード（Enter/Space）で開いたときは最初の項目へフォーカスを移す。
+    if (e.detail === 0) {
+      await tick();
+      npubMenuEl?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    }
   }
 
   async function copyNpub(): Promise<void> {
     if (!pubkey) return;
-    npubMenuOpen = false;
+    closeNpubMenu(true);
     try {
       await navigator.clipboard.writeText(nip19.npubEncode(pubkey));
       copyToast = true;
@@ -267,6 +306,8 @@
     (e.currentTarget as HTMLImageElement).style.display = 'none';
   }
 </script>
+
+<svelte:window on:keydown={handleWindowKeydown} />
 
 <svelte:head>
   <title>{displayName} のまとめ | まとめたー</title>
@@ -292,7 +333,7 @@
         <Avatar {pubkey} {picture} name={displayName} size={72} />
 
         <div class="profile-info">
-          <div class="profile-name">
+          <h1 class="profile-name">
             <span class="name-wrapper">
               {#each displayNameSegments as seg}
                 {#if seg.type === 'text'}{seg.content}
@@ -333,13 +374,18 @@
                 </a>
               {/if}
             </span>
-          </div>
+          </h1>
           {#if profile?.nip05}
             <div class="profile-nip05">{profile.nip05}</div>
           {/if}
-          <!-- svelte-ignore a11y-click-events-have-key-events -->
-          <!-- svelte-ignore a11y-no-static-element-interactions -->
-          <div class="profile-npub" on:click={openNpubMenu}>
+          <button
+            type="button"
+            class="profile-npub"
+            bind:this={npubBtn}
+            aria-haspopup="menu"
+            aria-expanded={npubMenuOpen}
+            on:click={openNpubMenu}
+          >
             {shortNpub(npubParam)}
             <svg
               class="npub-chevron"
@@ -351,10 +397,11 @@
               stroke-width="2.5"
               stroke-linecap="round"
               stroke-linejoin="round"
+              aria-hidden="true"
             >
               <polyline points="6 9 12 15 18 9" />
             </svg>
-          </div>
+          </button>
           {#if profile?.about}
             <div class="profile-bio">
               {#each aboutSegments as seg}
@@ -399,9 +446,15 @@
     </div>
 
     <!-- タブ -->
-    <div class="tab-bar">
+    <!-- svelte-ignore a11y-interactive-supports-focus -->
+    <div class="tab-bar" role="tablist" aria-label="表示する一覧" on:keydown={handleTabKeydown}>
       <button
         class="tab-btn"
+        id="user-tab-matomes"
+        role="tab"
+        aria-selected={activeTab === 'matomes'}
+        aria-controls="user-tabpanel"
+        tabindex={activeTab === 'matomes' ? 0 : -1}
         class:active={activeTab === 'matomes'}
         on:click={() => switchTab('matomes')}
       >
@@ -422,6 +475,11 @@
       </button>
       <button
         class="tab-btn"
+        id="user-tab-reactions"
+        role="tab"
+        aria-selected={activeTab === 'reactions'}
+        aria-controls="user-tabpanel"
+        tabindex={activeTab === 'reactions' ? 0 : -1}
         class:active={activeTab === 'reactions'}
         on:click={() => switchTab('reactions')}
       >
@@ -442,60 +500,69 @@
       </button>
     </div>
 
-    <!-- まとめタブ -->
-    {#if activeTab === 'matomes'}
-      {#if loading}
+    <div id="user-tabpanel" role="tabpanel" aria-labelledby="user-tab-{activeTab}">
+      <!-- まとめタブ -->
+      {#if activeTab === 'matomes'}
+        {#if loading}
+          <div class="state-wrap">
+            <Spinner />
+            <div class="state-text">読み込み中…</div>
+          </div>
+        {:else if matomes.length === 0}
+          <div class="state-wrap">
+            <div class="state-icon">📋</div>
+            <div class="state-text">まだまとめがありません</div>
+          </div>
+        {:else}
+          <div class="grid">
+            {#each matomes as matome (matome.id)}
+              <MatomeCard {matome} />
+            {/each}
+          </div>
+        {/if}
+
+        <!-- リアクションタブ -->
+      {:else if reactLoading}
         <div class="state-wrap">
           <Spinner />
           <div class="state-text">読み込み中…</div>
         </div>
-      {:else if matomes.length === 0}
+      {:else if reactMatomes.length === 0}
         <div class="state-wrap">
-          <div class="state-icon">📋</div>
-          <div class="state-text">まだまとめがありません</div>
+          <div class="state-icon">☆</div>
+          <div class="state-text">まだリアクションがありません</div>
         </div>
       {:else}
         <div class="grid">
-          {#each matomes as matome (matome.id)}
+          {#each reactMatomes as matome (matome.id)}
             <MatomeCard {matome} />
           {/each}
         </div>
       {/if}
-
-      <!-- リアクションタブ -->
-    {:else if reactLoading}
-      <div class="state-wrap">
-        <Spinner />
-        <div class="state-text">読み込み中…</div>
-      </div>
-    {:else if reactMatomes.length === 0}
-      <div class="state-wrap">
-        <div class="state-icon">☆</div>
-        <div class="state-text">まだリアクションがありません</div>
-      </div>
-    {:else}
-      <div class="grid">
-        {#each reactMatomes as matome (matome.id)}
-          <MatomeCard {matome} />
-        {/each}
-      </div>
-    {/if}
+    </div>
   {/if}
 </div>
 
 {#if npubMenuOpen && pubkey}
   <!-- svelte-ignore a11y-click-events-have-key-events -->
-  <!-- svelte-ignore a11y-no-static-element-interactions -->
-  <div class="npub-menu" style="left:{npubMenuX}px;top:{npubMenuY}px;" on:click|stopPropagation>
+  <div
+    class="npub-menu"
+    role="menu"
+    tabindex="-1"
+    bind:this={npubMenuEl}
+    style="left:{npubMenuX}px;top:{npubMenuY}px;"
+    on:click|stopPropagation
+  >
     <a
       class="npub-menu-item"
+      role="menuitem"
       href="https://nostter.app/{npubParam}"
       target="_blank"
       rel="noopener noreferrer">nostterで開く</a
     >
-    <!-- svelte-ignore a11y-click-events-have-key-events -->
-    <!-- svelte-ignore a11y-no-static-element-interactions -->
-    <div class="npub-menu-item" on:click={copyNpub}>npubをコピー</div>
+    <button type="button" class="npub-menu-item" role="menuitem" on:click={copyNpub}
+      >npubをコピー</button
+    >
   </div>
 {/if}
 
@@ -541,7 +608,7 @@
     font-size: 20px;
     font-weight: 800;
     color: var(--ink);
-    margin-bottom: 2px;
+    margin: 0 0 2px;
     word-break: break-word;
   }
 
@@ -589,6 +656,8 @@
     align-items: center;
     gap: 3px;
     cursor: pointer;
+    border: none;
+    background: none;
     border-radius: var(--radius-btn);
     padding: 1px 4px;
     margin-left: -4px;
@@ -617,6 +686,10 @@
 
   .npub-menu-item {
     display: block;
+    width: 100%;
+    border: none;
+    background: none;
+    text-align: left;
     padding: 10px 14px;
     font-size: 13px;
     color: var(--ink2);

@@ -109,7 +109,7 @@
               on:input={(e) => update(client.id, { url: e.currentTarget.value })}
             />
             {#if nameError || urlError}
-              <p class="row-error">
+              <p class="row-error" role="alert">
                 {nameError ?? urlError}{client.enabled ? '（直すまでメニューには出ません）' : ''}
               </p>
             {/if}
@@ -168,7 +168,7 @@
       <button class="btn-add" type="submit">追加</button>
     </div>
     {#if addError}
-      <p class="row-error">{addError}</p>
+      <p class="row-error" role="alert">{addError}</p>
     {/if}
   </form>
 </section>
@@ -265,8 +265,11 @@
     padding-top: 0;
   }
 
-  .row.disabled .row-fields {
-    opacity: 0.55;
+  /* メニューに出さない行。入力はできるので半透明にはせず、
+     文字を一段薄く・地を背景色にして「オフ」を見分けられるようにする（7:1 以上を保つ）。 */
+  .row.disabled .field-input {
+    color: var(--ink2);
+    background: var(--bg);
   }
 
   .toggle {

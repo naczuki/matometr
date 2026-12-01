@@ -12,6 +12,8 @@
   />
 </svelte:head>
 
+<h1 class="sr-only">新着のまとめ</h1>
+
 <div class="tab-bar">
   <div class="tab-label">
     <span class="label-text">新着順</span>

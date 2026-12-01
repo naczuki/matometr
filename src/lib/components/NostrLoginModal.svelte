@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogFocus } from '$lib/actions/dialogFocus';
   import { createEventDispatcher } from 'svelte';
   import type { StartScreens } from '@konemono/nostr-login/dist/types';
   import { nostrExtension, loginWithExtension } from '$lib/stores/auth';
@@ -37,7 +38,13 @@
   on:click={handleOverlayClick}
   on:keydown={(e) => e.key === 'Escape' && dispatch('close')}
 >
-  <div class="modal" role="dialog" aria-modal="true" aria-label="ログイン方法を選択">
+  <div
+    class="modal"
+    role="dialog"
+    use:dialogFocus
+    aria-modal="true"
+    aria-label="ログイン方法を選択"
+  >
     <button class="modal-close" on:click={() => dispatch('close')} aria-label="閉じる">×</button>
 
     <h2 class="modal-title">まとめたーへようこそ</h2>

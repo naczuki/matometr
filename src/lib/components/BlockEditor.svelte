@@ -223,6 +223,27 @@
     blocks = updated;
   }
 
+  // ドラッグできない人向けに、ボタンでも 1 つずつ並べ替えられるようにする（WCAG 2.5.7）。
+  let moveAnnouncement = '';
+
+  async function moveBlock(index: number, delta: -1 | 1): Promise<void> {
+    const to = index + delta;
+    if (to < 0 || to >= blocks.length) return;
+    const id = blocks[index].id;
+    handleSort(index, to);
+    moveAnnouncement = `${to + 1}番目に移動しました`;
+    await tick();
+    // 移動先でも同じ向きのボタンにフォーカスを残す（端に着いたら反対側のボタンへ）。
+    const dir = to + delta < 0 || to + delta >= blocks.length ? -delta : delta;
+    document.querySelector<HTMLElement>(`[data-move-id="${id}"][data-move-dir="${dir}"]`)?.focus();
+  }
+
+  function blockLabel(block: EditorBlock, i: number): string {
+    const kind =
+      block.type === 'heading' ? '見出し' : block.type === 'comment' ? 'コメント' : '投稿';
+    return `${i + 1}番目の${kind}`;
+  }
+
   function createdAtOf(id: string | null): number {
     return id ? (notesCache.get(id)?.createdAt ?? 0) : 0;
   }
@@ -441,7 +462,7 @@
     {/if}
   </div>
   {#if sortError}
-    <p class="sort-error">{sortError}</p>
+    <p class="sort-error" role="alert">{sortError}</p>
   {/if}
 
   {#if blocks.length === 0}
@@ -495,11 +516,13 @@
                   <input
                     class="paste-input"
                     type="text"
+                    aria-label="{blockLabel(block, i)}の URL"
+                    aria-invalid={pasteErrors.get(block.id) ? 'true' : undefined}
                     placeholder="投稿の URL / nevent1 / note1 を貼り付け"
                     on:input={(e) => handleNoteInput(block.id, e.currentTarget.value)}
                   />
                   {#if pasteErrors.get(block.id)}
-                    <p class="parse-error">{pasteErrors.get(block.id)}</p>
+                    <p class="parse-error" role="alert">{pasteErrors.get(block.id)}</p>
                   {/if}
                 {/if}
               {:else if block.type === 'comment'}
@@ -507,6 +530,7 @@
                 {#if editingComments.has(block.id) || !block.text.trim()}
                   <textarea
                     class="comment-textarea"
+                    aria-label="{blockLabel(block, i)}の本文"
                     data-block-id={block.id}
                     placeholder="コメントを入力…"
                     value={block.text}
@@ -523,6 +547,7 @@
                     }}
                     role="button"
                     tabindex="0"
+                    aria-label="{blockLabel(block, i)}を編集"
                     title="クリックで編集"
                   >
                     <div class="comment-preview-body block-comment-md">
@@ -536,6 +561,7 @@
                 <span class="block-type-label">見出し</span>
                 <input
                   class="heading-input"
+                  aria-label="{blockLabel(block, i)}の文字"
                   data-block-id={block.id}
                   type="text"
                   placeholder="見出しを入力…"
@@ -545,14 +571,63 @@
               {/if}
             </div>
 
-            <button class="delete-btn" on:click={() => deleteBlock(block.id)} aria-label="削除"
-              >×</button
-            >
+            <div class="block-actions">
+              <button
+                type="button"
+                class="delete-btn"
+                on:click={() => deleteBlock(block.id)}
+                aria-label="{blockLabel(block, i)}を削除">×</button
+              >
+              <button
+                type="button"
+                class="move-btn"
+                data-move-id={block.id}
+                data-move-dir="-1"
+                disabled={i === 0}
+                on:click={() => moveBlock(i, -1)}
+                aria-label="{blockLabel(block, i)}を上へ移動"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"><polyline points="18 15 12 9 6 15" /></svg
+                >
+              </button>
+              <button
+                type="button"
+                class="move-btn"
+                data-move-id={block.id}
+                data-move-dir="1"
+                disabled={i === blocks.length - 1}
+                on:click={() => moveBlock(i, 1)}
+                aria-label="{blockLabel(block, i)}を下へ移動"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg
+                >
+              </button>
+            </div>
           </div>
         </div>
       {/each}
     </div>
   {/if}
+
+  <div class="sr-only" aria-live="polite">{moveAnnouncement}</div>
 
   <div class="add-buttons">
     <button class="add-btn" on:click={addPostFromBottom}>＋ 投稿を追加</button>
@@ -1026,6 +1101,39 @@
     padding: 0;
     line-height: 1;
     transition: all 0.1s;
+  }
+
+  .block-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .move-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-btn);
+    border: 1px solid var(--border2);
+    background: var(--bg);
+    color: var(--ink2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .move-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--accent-pale);
+    color: var(--ink);
+  }
+
+  /* 端のブロックで押せない方向は消さずに薄くする（ボタンの位置がずれないように）。 */
+  .move-btn:disabled {
+    cursor: default;
+    color: var(--border2);
   }
 
   .delete-btn:hover {
