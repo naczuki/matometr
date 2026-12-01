@@ -74,7 +74,7 @@
     type="button"
     class="plus"
     class:expanded
-    aria-label="ここに挿入"
+    aria-label={afterIndex < 0 ? '先頭に挿入' : `${afterIndex + 1}番目の後に挿入`}
     aria-expanded={expanded}
     on:click={handleToggle}>+</button
   >
@@ -150,13 +150,19 @@
     max-width: 0;
     opacity: 0;
     overflow: hidden;
+    /* 閉じている間は見えないボタンに Tab で移動したり読み上げたりしないよう visibility で隠す。
+       閉じるアニメーションが終わってから隠れるよう、visibility だけ遅らせる。 */
+    visibility: hidden;
     transition:
       max-width 0.25s cubic-bezier(0.22, 1, 0.36, 1),
       opacity 0.2s,
-      margin-left 0.2s;
+      margin-left 0.2s,
+      visibility 0s linear 0.25s;
   }
 
   .chips.expanded {
+    visibility: visible;
+    transition-delay: 0s;
     margin-left: 8px;
     max-width: 420px;
     opacity: 1;

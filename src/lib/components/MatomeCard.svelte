@@ -31,6 +31,21 @@
   $: favDelta = $favedMatomes.get(favKey) ?? 0;
   $: displayFavCount = matome.favCount + favDelta;
 
+  // カード全体が 1 つのリンクなので、読み上げではタイトルを先頭にする
+  // （見た目どおりだと作者名・時刻のあとにタイトルが来てしまう）。本文の冒頭は説明として添える。
+  $: cardLabel = [
+    matome.title,
+    displayName,
+    `更新 ${elapsed}`,
+    `投稿 ${matome.postCount}件`,
+    firstTag ? `#${firstTag}` : '',
+    matome.isNosli ? 'nosli' : '',
+    displayFavCount > 0 ? `ふぁぼ ${displayFavCount}` : ''
+  ]
+    .filter(Boolean)
+    .join('、');
+  $: previewId = `card-preview-${matome.id}`;
+
   function fallbackNpub(pubkey: string): string {
     try {
       return nip19.npubEncode(pubkey).slice(0, 12) + '…';
@@ -40,7 +55,12 @@
   }
 </script>
 
-<a href="{base}/{matome.naddr}" class="card">
+<a
+  href="{base}/{matome.naddr}"
+  class="card"
+  aria-label={cardLabel}
+  aria-describedby={preview ? previewId : undefined}
+>
   <div class="author">
     <Avatar pubkey={matome.pubkey} {picture} name={displayName} size={28} />
     <span class="author-name">{displayName}</span>
@@ -48,7 +68,7 @@
   </div>
   <div class="title">{matome.title}</div>
   {#if preview}
-    <div class="preview">{preview}</div>
+    <div class="preview" id={previewId}>{preview}</div>
   {/if}
   <div class="footer">
     <span class="count">

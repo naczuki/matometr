@@ -333,22 +333,25 @@
         <Avatar {pubkey} {picture} name={displayName} size={72} />
 
         <div class="profile-info">
-          <h1 class="profile-name">
+          <!-- 見出しの名前は表示名だけにする（横の「nostterで開く」リンクを含めない） -->
+          <h1 class="profile-name" aria-labelledby="profile-name-text">
             <span class="name-wrapper">
-              {#each displayNameSegments as seg}
-                {#if seg.type === 'text'}{seg.content}
-                {:else if seg.type === 'emoji'}
-                  {#if failedEmojis.has(seg.shortcode)}:{seg.shortcode}:
-                  {:else}<img
-                      src={seg.url}
-                      alt=":{seg.shortcode}:"
-                      class="emoji-img"
-                      loading="lazy"
-                      on:error={() => onEmojiError(seg.shortcode)}
-                    />
+              <span id="profile-name-text">
+                {#each displayNameSegments as seg}
+                  {#if seg.type === 'text'}{seg.content}
+                  {:else if seg.type === 'emoji'}
+                    {#if failedEmojis.has(seg.shortcode)}:{seg.shortcode}:
+                    {:else}<img
+                        src={seg.url}
+                        alt=":{seg.shortcode}:"
+                        class="emoji-img"
+                        loading="lazy"
+                        on:error={() => onEmojiError(seg.shortcode)}
+                      />
+                    {/if}
                   {/if}
-                {/if}
-              {/each}
+                {/each}</span
+              >
               {#if pubkey}
                 <a
                   class="name-ext-link"

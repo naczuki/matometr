@@ -872,7 +872,7 @@
     {#if !isLongForm}
       {#each renderPlan as block, i}
         {#if block.type === 'heading'}
-          <div class="block-heading">{block.content}</div>
+          <h2 class="block-heading">{block.content}</h2>
         {:else if block.type === 'note'}
           <!-- NoteCard は nevent を onMount でしか読まないため、新しい版のまとめが届いて
                nevent（リレーヒント等）が変わったら作り直して取得し直す。 -->

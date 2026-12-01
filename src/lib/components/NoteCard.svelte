@@ -392,13 +392,14 @@
   });
 </script>
 
-<div
+<article
   class="note-card"
+  aria-label={total > 0 ? `投稿 ${num} / ${total}` : undefined}
   class:indented={indent}
   id={anchorId ? 'note-' + anchorId : undefined}
   bind:this={cardEl}
 >
-  {#if total > 0}<span class="note-num">{num} / {total}</span>{/if}
+  {#if total > 0}<span class="note-num" aria-hidden="true">{num} / {total}</span>{/if}
 
   {#if replyTo}
     <div class="reply-row">
@@ -406,6 +407,7 @@
         type="button"
         class="reply-link"
         title="返信先へ移動"
+        aria-label="@{replyToName} への返信（返信先へ移動）"
         on:click|stopPropagation={scrollToParent}
       >
         @{replyToName}
@@ -717,7 +719,7 @@
       </div>
     {/if}
   {/if}
-</div>
+</article>
 
 {#if menuOpen && menuNevent}
   <div
