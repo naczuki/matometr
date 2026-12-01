@@ -159,7 +159,7 @@
   .btn-primary {
     border: none;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
   }
 
   .btn-primary:not(:disabled):hover {

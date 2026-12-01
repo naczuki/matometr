@@ -547,7 +547,7 @@
 
   .profile-nip05 {
     font-size: 13px;
-    color: var(--accent);
+    color: var(--accent-text);
     margin-bottom: 2px;
     word-break: break-all;
   }
@@ -577,7 +577,7 @@
 
   .name-ext-link:hover {
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
   }
 
   .profile-npub {
@@ -667,7 +667,7 @@
 
   .bio-mention,
   .bio-url {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: none;
     word-break: break-all;
   }
@@ -695,7 +695,7 @@
 
   .btn-create {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-btn);
     padding: 8px 20px;
@@ -744,7 +744,7 @@
   }
 
   .tab-btn.active {
-    color: var(--accent);
+    color: var(--accent-text);
     border-bottom-color: var(--accent);
   }
 
@@ -755,6 +755,8 @@
   }
 
   .star-icon {
+    /* 星はタブの文字色ではなくメインのオレンジ */
+    color: var(--accent);
     width: 16px;
     height: 16px;
     margin-right: -2px;
@@ -787,7 +789,7 @@
   .state-link {
     display: inline-block;
     margin-top: 16px;
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 14px;
     font-weight: 700;
     text-decoration: none;

@@ -64,7 +64,7 @@
 
   .btn-create {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-btn);
     padding: 8px 20px;

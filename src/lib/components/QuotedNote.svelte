@@ -325,7 +325,7 @@
   .mention-link,
   .quote-ref-link,
   .naddr-link {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;

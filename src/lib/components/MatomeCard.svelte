@@ -189,7 +189,7 @@
 
   .tag {
     font-size: 11px;
-    color: var(--accent-dark);
+    color: var(--accent-text);
     background: var(--accent-mid);
     padding: 3px 10px;
     border-radius: 9999px;
@@ -214,10 +214,12 @@
     flex-shrink: 0;
     font-size: 12px;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .fav-stat svg {
     flex-shrink: 0;
+    /* 星はメインのオレンジ。件数の文字は読める濃さの --accent-text。 */
+    color: var(--accent);
   }
 </style>

@@ -116,7 +116,7 @@
 
   .modal-close:hover {
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
   }
 
   .modal-title {
@@ -138,7 +138,7 @@
   }
 
   .modal-lead b {
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-weight: 700;
   }
 
@@ -180,7 +180,7 @@
     height: 34px;
     border-radius: 9px;
     background: rgba(255, 255, 255, 0.22);
-    color: #fff;
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -207,13 +207,14 @@
     font-family: var(--font-ui);
     font-size: 15px;
     font-weight: 800;
-    color: #fff;
+    color: var(--on-accent);
     margin: 0 0 1px;
   }
 
   .login-btn-desc {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--on-accent);
+    opacity: 0.85;
   }
 
   .modal-note {
@@ -251,7 +252,7 @@
   }
 
   .modal-nostr-info a {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
     text-decoration: none;
   }

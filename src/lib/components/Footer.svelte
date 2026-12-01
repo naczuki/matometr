@@ -71,7 +71,7 @@
   }
 
   .links a:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .notice {
@@ -81,7 +81,7 @@
   }
 
   .notice:hover {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
   }
 </style>

@@ -132,12 +132,12 @@
   .plus.expanded {
     background: var(--accent);
     border-color: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     transform: rotate(45deg);
   }
 
   .plus:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
 
@@ -169,7 +169,7 @@
     border-radius: var(--radius-btn);
     background: var(--surface);
     padding: 4px 12px;
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-size: 12px;
     font-weight: 700;
     font-family: var(--font-ui);
@@ -185,7 +185,7 @@
   }
 
   .chip:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 1px;
   }
 

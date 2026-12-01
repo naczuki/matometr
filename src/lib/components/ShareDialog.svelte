@@ -197,7 +197,7 @@
     align-items: center;
     justify-content: center;
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-size: 12px;
     font-weight: 800;
   }
@@ -230,6 +230,6 @@
   }
 
   .footer a:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 </style>

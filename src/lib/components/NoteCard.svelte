@@ -782,7 +782,7 @@
     max-width: 100%;
     font-size: 13px;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--accent-text);
     background: none;
     border: none;
     padding: 0;
@@ -934,7 +934,7 @@
   }
 
   .mention-link {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -942,7 +942,7 @@
   }
 
   .naddr-link {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -1011,7 +1011,7 @@
   }
 
   .url-link {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -1136,7 +1136,7 @@
   }
 
   .img-error a {
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 11px;
     word-break: break-all;
     text-decoration: underline;
@@ -1185,10 +1185,16 @@
   }
 
   .reaction-trigger:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .reaction-trigger.open {
+    color: var(--accent-text);
+  }
+
+  /* 星のアイコンはメインのオレンジ。件数の文字は読める濃さの --accent-text。 */
+  .reaction-trigger:hover .rt-item:not(.rt-repost) .rt-icon,
+  .reaction-trigger.open .rt-item:not(.rt-repost) .rt-icon {
     color: var(--accent);
   }
 

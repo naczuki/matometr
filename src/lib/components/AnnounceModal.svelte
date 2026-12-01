@@ -188,7 +188,7 @@
   }
 
   .announce-textarea:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -268,7 +268,7 @@
     border: none;
     border-radius: var(--radius-btn);
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 700;
     font-family: var(--font-ui);

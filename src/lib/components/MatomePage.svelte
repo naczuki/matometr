@@ -1022,7 +1022,7 @@
     gap: 6px;
     font-size: 13px;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-text);
     background: var(--surface);
     border: 1.5px solid var(--accent-mid);
     border-radius: var(--radius-btn);
@@ -1066,7 +1066,7 @@
 
   .mgmt-btn-edit {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: 1.5px solid transparent;
   }
 
@@ -1091,7 +1091,7 @@
 
   .mgmt-btn-nosli-edit {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: 1.5px solid transparent;
   }
 
@@ -1135,7 +1135,7 @@
 
   .edit-dropdown-item:hover {
     background: var(--accent-pale);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .state {
@@ -1385,7 +1385,7 @@
     cursor: pointer;
     background: var(--accent-pale);
     border: 1.5px solid var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
     font-family: var(--font-ui);
     font-size: 14px;
     font-weight: 700;
@@ -1519,7 +1519,7 @@
   /* Nos ボタン: Mochiy Pop One・横長・オレンジ */
   .nos-btn {
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-btn);
     height: 34px;
@@ -1555,7 +1555,7 @@
     cursor: pointer;
     border: none;
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     transition:
       background 0.12s,
       transform 0.12s,
@@ -1661,7 +1661,7 @@
   }
 
   :global(.md-body a) {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -1789,7 +1789,7 @@
   }
 
   :global(.block-comment-md a) {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -1849,7 +1849,7 @@
     border-radius: 10px;
     font-size: 16px;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: none;
     margin-bottom: 12px;
     transition: background 0.12s;
@@ -1933,7 +1933,7 @@
   .json-copy:hover {
     background: var(--accent-pale);
     border-color: var(--accent);
-    color: var(--accent-dark);
+    color: var(--accent-text);
   }
 
   .json-close {
@@ -1954,7 +1954,7 @@
 
   .json-close:hover {
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
   }
 
   .json-body {

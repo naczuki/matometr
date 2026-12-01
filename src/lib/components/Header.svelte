@@ -260,7 +260,7 @@
 
   .btn-login {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-btn);
     padding: 8px 20px;
@@ -303,7 +303,7 @@
     justify-content: center;
     font-size: 13px;
     font-weight: 700;
-    color: var(--accent-dark);
+    color: var(--accent-text);
     flex-shrink: 0;
     overflow: hidden;
   }

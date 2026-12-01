@@ -591,7 +591,7 @@
     font-size: 12px;
     font-weight: 700;
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
     border-radius: 999px;
     padding: 2px 10px;
   }
@@ -609,7 +609,7 @@
     font-size: 12px;
     font-weight: 700;
     font-family: var(--font-ui);
-    color: var(--accent-dark);
+    color: var(--accent-text);
     background: var(--accent-pale);
     border: 1.5px solid var(--accent-mid);
     border-radius: var(--radius-btn);
@@ -756,7 +756,7 @@
   }
 
   .reply-tag.in-matome {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .drag-handle {
@@ -815,7 +815,7 @@
   }
 
   .paste-input:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -851,7 +851,7 @@
   }
 
   .comment-textarea:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -866,7 +866,7 @@
   }
 
   .comment-preview:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -899,7 +899,7 @@
   }
 
   :global(.comment-preview-body a) {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     word-break: break-all;
   }
@@ -1006,7 +1006,7 @@
 
   /* 下線が常時アクセント色になったので、フォーカスは outline で示す。 */
   .heading-input:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
 
@@ -1048,7 +1048,7 @@
     border: 2px dashed var(--accent-mid);
     border-radius: var(--radius-btn);
     background: transparent;
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-size: 13px;
     font-weight: 700;
     font-family: var(--font-ui);

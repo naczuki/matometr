@@ -303,7 +303,7 @@
   }
 
   .search-input:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -312,7 +312,7 @@
     background: var(--surface);
     border: 1.5px solid var(--accent-mid);
     border-radius: var(--radius-btn);
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-family: var(--font-ui);
     font-weight: 700;
     font-size: 13px;

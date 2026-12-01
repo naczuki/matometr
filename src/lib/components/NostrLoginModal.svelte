@@ -183,7 +183,7 @@
 
   .modal-close:hover {
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
   }
 
   .modal-title {
@@ -205,7 +205,7 @@
   }
 
   .modal-lead b {
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-weight: 700;
   }
 
@@ -238,7 +238,7 @@
     border: 1.5px solid transparent;
     border-radius: var(--radius-btn);
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 700;
     font-family: var(--font-ui);
@@ -292,7 +292,7 @@
     border: 1.5px solid var(--accent-mid);
     border-radius: var(--radius-btn);
     background: var(--surface);
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 13px;
     font-weight: 700;
     font-family: var(--font-ui);
