@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogFocus } from '$lib/actions/dialogFocus';
   import { createEventDispatcher } from 'svelte';
   import { nip19 } from 'nostr-tools';
   import { DEFAULT_RELAYS } from '$lib/stores/relays';
@@ -89,7 +90,7 @@
 
 <!-- svelte-ignore a11y-click-events-have-key-events -->
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-<div class="overlay" role="dialog" aria-modal="true" on:click|self={handleNo}>
+<div class="overlay" role="dialog" use:dialogFocus aria-modal="true" on:click|self={handleNo}>
   <div class="modal">
     {#if step === 1}
       <p class="modal-msg">Nostrにお知らせを投稿しますか？</p>
@@ -117,7 +118,7 @@
         </label>
       </div>
       {#if postError}
-        <p class="post-error">{postError}</p>
+        <p class="post-error" role="alert">{postError}</p>
       {/if}
       <div class="modal-btns modal-btns--end">
         <button class="btn-cancel" on:click={handleCancel} disabled={posting}>キャンセル</button>
@@ -188,7 +189,7 @@
   }
 
   .announce-textarea:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -268,7 +269,7 @@
     border: none;
     border-radius: var(--radius-btn);
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 700;
     font-family: var(--font-ui);

@@ -159,7 +159,7 @@
 
   /* 枠線を外したので、選択中はレイアウトを動かさない outline で示す。 */
   .post.selected {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     background: var(--accent-pale);
   }
 
@@ -230,7 +230,7 @@
   }
 
   .reply-tag.in-matome {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .content {
@@ -249,7 +249,7 @@
 
   .url,
   .ref {
-    color: var(--accent);
+    color: var(--accent-text);
     word-break: break-all;
   }
 

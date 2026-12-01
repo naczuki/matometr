@@ -289,7 +289,7 @@
   }
 
   .switch:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
 
@@ -317,7 +317,7 @@
   .pending-text {
     font-size: 13px;
     font-weight: 600;
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-family: var(--font-ui);
   }
 
@@ -327,7 +327,7 @@
     border: 1.5px solid var(--accent);
     border-radius: var(--radius-btn);
     background: var(--accent-pale);
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 13px;
     font-weight: 700;
     font-family: var(--font-ui);
@@ -382,7 +382,7 @@
     border: none;
     border-radius: var(--radius-btn);
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 700;
     font-family: var(--font-ui);

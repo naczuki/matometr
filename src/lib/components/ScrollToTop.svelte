@@ -46,7 +46,7 @@
     border-radius: var(--radius-btn);
     border: none;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     cursor: pointer;
     display: flex;
     align-items: center;

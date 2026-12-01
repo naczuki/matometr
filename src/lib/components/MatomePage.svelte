@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { dialogFocus } from '$lib/actions/dialogFocus';
+  import { onDestroy, tick } from 'svelte';
   import { page } from '$app/stores';
   import { base } from '$app/paths';
   import { goto } from '$app/navigation';
@@ -364,14 +365,46 @@
   let copiedNaddr = false;
   let editMenuOpen = false;
 
+  let menuBtn: HTMLButtonElement;
+  let menuEl: HTMLElement;
+  let editMenuBtn: HTMLButtonElement;
+  let editMenuEl: HTMLElement;
+
+  // キーボード（Enter / Space）で開いたときは、最初の項目にフォーカスを移す。
+  // マウスのクリックは detail が 1 以上、キーボード操作のクリックは 0 になる。
+  async function focusFirstItem(
+    e: MouseEvent,
+    getMenu: () => HTMLElement | undefined
+  ): Promise<void> {
+    if (e.detail !== 0) return;
+    await tick();
+    getMenu()?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+  }
+
   function handleMenuToggle(e: MouseEvent): void {
     e.stopPropagation();
     menuOpen = !menuOpen;
+    if (menuOpen) void focusFirstItem(e, () => menuEl);
   }
 
   function handleEditMenuToggle(e: MouseEvent): void {
     e.stopPropagation();
     editMenuOpen = !editMenuOpen;
+    if (editMenuOpen) void focusFirstItem(e, () => editMenuEl);
+  }
+
+  // Esc で開いているメニュー・チップスを閉じ、フォーカスを開いたボタンに戻す
+  function handleWindowKeydown(e: KeyboardEvent): void {
+    if (e.key !== 'Escape') return;
+    if (menuOpen) {
+      menuOpen = false;
+      menuBtn?.focus();
+    }
+    if (editMenuOpen) {
+      editMenuOpen = false;
+      editMenuBtn?.focus();
+    }
+    kindTipOpen = false;
   }
 
   // 長文記事ラベルの「?」チップス。マウスオーバーは CSS、タップはこのフラグで開く
@@ -451,7 +484,7 @@
   }
 </script>
 
-<svelte:window on:click={handleDocClick} />
+<svelte:window on:click={handleDocClick} on:keydown={handleWindowKeydown} />
 
 <svelte:head>
   <title>{matome?.title ?? 'まとめ詳細'} | まとめたー</title>
@@ -503,7 +536,13 @@
     {:else if matome && isMine && matome.isNosli}
       <div class="mgmt-btns">
         <div class="edit-menu-wrap">
-          <button class="mgmt-btn mgmt-btn-nosli-edit" on:click={handleEditMenuToggle}>
+          <button
+            class="mgmt-btn mgmt-btn-nosli-edit"
+            bind:this={editMenuBtn}
+            aria-haspopup="menu"
+            aria-expanded={editMenuOpen}
+            on:click={handleEditMenuToggle}
+          >
             <svg
               width="13"
               height="13"
@@ -532,7 +571,7 @@
             </svg>
           </button>
           {#if editMenuOpen}
-            <div class="edit-dropdown" role="menu">
+            <div class="edit-dropdown" role="menu" bind:this={editMenuEl}>
               <button
                 class="edit-dropdown-item"
                 role="menuitem"
@@ -602,7 +641,7 @@
     </div>
   {:else}
     <div class="detail-header">
-      <div class="detail-title">
+      <h1 class="detail-title">
         {matome.title}
         {#if isLongForm}
           <span class="kind-label">
@@ -632,7 +671,7 @@
             </span>
           </span>
         {/if}
-      </div>
+      </h1>
 
       <div class="detail-count" title="ノート{matome.postCount}件">
         <svg
@@ -774,6 +813,9 @@
               class="share-btn"
               title="その他"
               aria-label="その他のオプション"
+              bind:this={menuBtn}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
               on:click={handleMenuToggle}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
@@ -783,7 +825,7 @@
               </svg>
             </button>
             {#if menuOpen}
-              <div class="menu-dropdown" role="menu">
+              <div class="menu-dropdown" role="menu" bind:this={menuEl}>
                 <button class="menu-item" role="menuitem" on:click={copyNaddr}>
                   <svg
                     width="13"
@@ -830,7 +872,7 @@
     {#if !isLongForm}
       {#each renderPlan as block, i}
         {#if block.type === 'heading'}
-          <div class="block-heading">{block.content}</div>
+          <h2 class="block-heading">{block.content}</h2>
         {:else if block.type === 'note'}
           <!-- NoteCard は nevent を onMount でしか読まないため、新しい版のまとめが届いて
                nevent（リレーヒント等）が変わったら作り直して取得し直す。 -->
@@ -919,6 +961,7 @@
   <div
     class="dialog-overlay"
     role="dialog"
+    use:dialogFocus
     aria-modal="true"
     aria-label="削除の確認"
     on:click|self={() => {
@@ -932,7 +975,7 @@
       <p class="dialog-title">このまとめを削除しますか？</p>
       <p class="dialog-note">リレーによっては削除後も残る場合があります。</p>
       {#if deleteError}
-        <p class="dialog-error">{deleteError}</p>
+        <p class="dialog-error" role="alert">{deleteError}</p>
       {/if}
       <div class="dialog-actions">
         <button
@@ -954,6 +997,7 @@
   <div
     class="json-overlay"
     role="dialog"
+    use:dialogFocus
     aria-modal="true"
     aria-label="Raw Event JSON"
     on:click|self={() => (showJson = false)}
@@ -1022,7 +1066,7 @@
     gap: 6px;
     font-size: 13px;
     font-weight: 700;
-    color: var(--accent);
+    color: var(--accent-text);
     background: var(--surface);
     border: 1.5px solid var(--accent-mid);
     border-radius: var(--radius-btn);
@@ -1066,7 +1110,7 @@
 
   .mgmt-btn-edit {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: 1.5px solid transparent;
   }
 
@@ -1091,7 +1135,7 @@
 
   .mgmt-btn-nosli-edit {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: 1.5px solid transparent;
   }
 
@@ -1135,7 +1179,7 @@
 
   .edit-dropdown-item:hover {
     background: var(--accent-pale);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .state {
@@ -1174,7 +1218,7 @@
     font-weight: 800;
     color: var(--ink);
     line-height: 1.4;
-    margin-bottom: 7px;
+    margin: 0 0 7px;
   }
 
   /* 長文記事ラベル。チップスは .detail-title 基準で配置し、狭い画面でもはみ出さない。 */
@@ -1385,7 +1429,7 @@
     cursor: pointer;
     background: var(--accent-pale);
     border: 1.5px solid var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
     font-family: var(--font-ui);
     font-size: 14px;
     font-weight: 700;
@@ -1519,7 +1563,7 @@
   /* Nos ボタン: Mochiy Pop One・横長・オレンジ */
   .nos-btn {
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-btn);
     height: 34px;
@@ -1555,7 +1599,7 @@
     cursor: pointer;
     border: none;
     background: var(--accent);
-    color: white;
+    color: var(--on-accent);
     transition:
       background 0.12s,
       transform 0.12s,
@@ -1661,7 +1705,7 @@
   }
 
   :global(.md-body a) {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -1789,7 +1833,7 @@
   }
 
   :global(.block-comment-md a) {
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
@@ -1849,7 +1893,7 @@
     border-radius: 10px;
     font-size: 16px;
     font-weight: 600;
-    color: var(--accent);
+    color: var(--accent-text);
     text-decoration: none;
     margin-bottom: 12px;
     transition: background 0.12s;
@@ -1933,7 +1977,7 @@
   .json-copy:hover {
     background: var(--accent-pale);
     border-color: var(--accent);
-    color: var(--accent-dark);
+    color: var(--accent-text);
   }
 
   .json-close {
@@ -1954,7 +1998,7 @@
 
   .json-close:hover {
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
   }
 
   .json-body {

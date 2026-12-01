@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogFocus } from '$lib/actions/dialogFocus';
   import { createEventDispatcher } from 'svelte';
   import { nip19 } from 'nostr-tools';
   import {
@@ -177,7 +178,7 @@
 
 {#if open}
   <div class="overlay" role="presentation" on:click={handleOverlay} on:keydown={handleKeydown}>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="投稿を追加">
+    <div class="modal" role="dialog" use:dialogFocus aria-modal="true" aria-label="投稿を追加">
       <header class="head">
         <h2 class="title">投稿を追加</h2>
         <button class="close" on:click={close} aria-label="閉じる" type="button">×</button>
@@ -241,7 +242,7 @@
               >
             </div>
             {#if pasteError}
-              <p class="paste-error">{pasteError}</p>
+              <p class="paste-error" role="alert">{pasteError}</p>
             {/if}
           </div>
         {:else if activeTab === 'following'}
@@ -374,7 +375,7 @@
   }
 
   .tab.active {
-    color: var(--accent);
+    color: var(--accent-text);
     border-bottom-color: var(--accent);
   }
 
@@ -419,7 +420,7 @@
   }
 
   .paste-input:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -428,7 +429,7 @@
     background: var(--surface);
     border: 1.5px solid var(--accent-mid);
     border-radius: var(--radius-btn);
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-family: var(--font-ui);
     font-weight: 700;
     font-size: 13px;
@@ -538,7 +539,7 @@
     border: none;
     border-radius: var(--radius-btn);
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-family: var(--font-ui);
     font-weight: 700;
     font-size: 13px;

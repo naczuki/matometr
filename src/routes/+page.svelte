@@ -12,6 +12,8 @@
   />
 </svelte:head>
 
+<h1 class="sr-only">新着のまとめ</h1>
+
 <div class="tab-bar">
   <div class="tab-label">
     <span class="label-text">新着順</span>
@@ -64,7 +66,7 @@
 
   .btn-create {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-btn);
     padding: 8px 20px;

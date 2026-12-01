@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogFocus } from '$lib/actions/dialogFocus';
   import { tick } from 'svelte';
   import { localSettings } from '$lib/stores/clientSettings';
   import {
@@ -36,6 +37,7 @@
   <div
     class="overlay"
     role="dialog"
+    use:dialogFocus
     aria-modal="true"
     aria-labelledby="sync-dialog-title"
     on:click|self={closeSyncDialog}
@@ -159,7 +161,7 @@
   .btn-primary {
     border: none;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
   }
 
   .btn-primary:not(:disabled):hover {

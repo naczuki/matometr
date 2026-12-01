@@ -169,6 +169,7 @@
 
 {#if !$currentUser}
   <div class="gate">
+    <h1 class="sr-only">まとめを作る</h1>
     <p class="gate-msg">まとめを作成するにはログインが必要です。</p>
     <a href="{base}/" class="btn-back">トップへ戻る</a>
   </div>
@@ -214,7 +215,7 @@
     <BlockEditor bind:blocks />
 
     {#if publishError}
-      <p class="publish-error">{publishError}</p>
+      <p class="publish-error" role="alert">{publishError}</p>
     {/if}
     <div class="action-bar">
       <a href="{base}/" class="btn-cancel" on:click={handleCancelClick}>キャンセル</a>
@@ -250,7 +251,7 @@
   }
 
   .btn-back {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
     text-decoration: none;
   }
@@ -271,7 +272,7 @@
 
   .import-banner {
     font-size: 13px;
-    color: var(--accent-dark);
+    color: var(--accent-text);
     background: var(--accent-pale);
     border: 1.5px solid var(--accent-mid);
     border-radius: 10px;
@@ -322,7 +323,7 @@
   /* 枠線を外したぶん、フォーカス位置は outline で示す。 */
   .field-input:focus,
   .field-textarea:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -369,7 +370,7 @@
     border: none;
     border-radius: var(--radius-btn);
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 700;
     font-family: var(--font-ui);

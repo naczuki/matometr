@@ -13,6 +13,7 @@
 
 <div
   class="avatar"
+  aria-hidden="true"
   style="width:{size}px;height:{size}px;font-size:{Math.round(
     size * 0.4
   )}px;background:{style.bg};color:{style.fg};"

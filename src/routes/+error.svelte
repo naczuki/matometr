@@ -88,7 +88,7 @@
 
   .error-btn {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-btn);
     padding: 9px 20px;
@@ -104,7 +104,7 @@
   }
 
   .error-link {
-    color: var(--accent);
+    color: var(--accent-text);
     font-size: 13px;
     font-weight: 700;
     text-decoration: none;

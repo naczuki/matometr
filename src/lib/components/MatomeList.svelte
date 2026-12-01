@@ -537,7 +537,7 @@
 
   .btn-load-more:hover:not(:disabled) {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
     background: var(--accent-pale);
   }
 

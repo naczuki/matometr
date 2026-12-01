@@ -188,15 +188,18 @@
 
 {#if !$currentUser}
   <div class="gate">
+    <h1 class="sr-only">まとめを編集</h1>
     <p class="gate-msg">編集するにはログインが必要です。</p>
     <a href="{base}/" class="btn-back">トップへ戻る</a>
   </div>
 {:else if loading}
   <div class="gate">
+    <h1 class="sr-only">まとめを編集</h1>
     <p class="gate-msg">読み込み中…</p>
   </div>
 {:else if error || denyReason}
   <div class="gate">
+    <h1 class="sr-only">まとめを編集</h1>
     <p class="gate-msg">{error || denyReason}</p>
     <a href="{base}/" class="btn-back">トップへ戻る</a>
   </div>
@@ -238,7 +241,7 @@
     <BlockEditor bind:blocks />
 
     {#if publishError}
-      <p class="publish-error">{publishError}</p>
+      <p class="publish-error" role="alert">{publishError}</p>
     {/if}
     <div class="action-bar">
       <a href="{base}/{naddr}" class="btn-cancel" on:click={handleCancelClick}>キャンセル</a>
@@ -274,7 +277,7 @@
   }
 
   .btn-back {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
     text-decoration: none;
   }
@@ -334,7 +337,7 @@
 
   .field-input:focus,
   .field-textarea:focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 0;
   }
 
@@ -381,7 +384,7 @@
     border: none;
     border-radius: var(--radius-btn);
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-size: 14px;
     font-weight: 700;
     font-family: var(--font-ui);

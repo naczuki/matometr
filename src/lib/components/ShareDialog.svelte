@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogFocus } from '$lib/actions/dialogFocus';
   import { createEventDispatcher, tick } from 'svelte';
   import { base } from '$app/paths';
   import { shareClients } from '$lib/stores/clientSettings';
@@ -38,6 +39,7 @@
   <div
     class="overlay"
     role="dialog"
+    use:dialogFocus
     aria-modal="true"
     aria-labelledby="share-dialog-title"
     on:click|self={close}
@@ -197,7 +199,7 @@
     align-items: center;
     justify-content: center;
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-size: 12px;
     font-weight: 800;
   }
@@ -230,6 +232,6 @@
   }
 
   .footer a:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 </style>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { base } from '$app/paths';
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { currentUser, logout, reopenLoginModal } from '$lib/stores/auth';
   import type { StartScreens } from '@konemono/nostr-login/dist/types';
   import LoginModal from '$lib/components/LoginModal.svelte';
@@ -9,6 +9,8 @@
   let showLoginModal = false;
   let showNostrModal = false;
   let dropdownOpen = false;
+  let dropdownBtn: HTMLButtonElement;
+  let dropdownEl: HTMLElement;
   let launching = false;
 
   // nostr-login モーダル内の「戻る」ボタンが押されたら方法選択モーダルを再表示
@@ -53,8 +55,20 @@
     }
   }
 
-  function toggleDropdown(): void {
+  async function toggleDropdown(e: MouseEvent): Promise<void> {
     dropdownOpen = !dropdownOpen;
+    // キーボード（Enter/Space）で開いたときは最初の項目へフォーカスを移す。
+    if (dropdownOpen && e.detail === 0) {
+      await tick();
+      dropdownEl?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    }
+  }
+
+  function handleWindowKeydown(e: KeyboardEvent): void {
+    if (e.key === 'Escape' && dropdownOpen) {
+      dropdownOpen = false;
+      dropdownBtn?.focus();
+    }
   }
 
   function closeDropdown(): void {
@@ -73,7 +87,7 @@
   }
 </script>
 
-<svelte:window on:click={handleWindowClick} />
+<svelte:window on:click={handleWindowClick} on:keydown={handleWindowKeydown} />
 
 <header>
   <div class="inner">
@@ -87,7 +101,13 @@
     <div class="header-right">
       {#if $currentUser}
         <div class="dropdown-wrap">
-          <button class="user-avatar-btn" on:click={toggleDropdown}>
+          <button
+            class="user-avatar-btn"
+            bind:this={dropdownBtn}
+            aria-haspopup="menu"
+            aria-expanded={dropdownOpen}
+            on:click={toggleDropdown}
+          >
             <div class="user-avatar">
               {#if $currentUser.picture}
                 <img src={$currentUser.picture} alt={$currentUser.name ?? ''} />
@@ -108,14 +128,15 @@
               stroke="currentColor"
               stroke-width="2.5"
               class="chevron"
+              aria-hidden="true"
             >
               <polyline points="6 9 12 15 18 9" />
             </svg>
           </button>
 
           {#if dropdownOpen}
-            <div class="dropdown">
-              <a class="dropdown-item" href="{base}/new" on:click={closeDropdown}>
+            <div class="dropdown" role="menu" bind:this={dropdownEl}>
+              <a class="dropdown-item" role="menuitem" href="{base}/new" on:click={closeDropdown}>
                 <svg
                   width="15"
                   height="15"
@@ -129,8 +150,13 @@
                 </svg>
                 ＋ まとめを作る
               </a>
-              <div class="dropdown-divider" />
-              <a class="dropdown-item" href="{base}/{$currentUser.npub}" on:click={closeDropdown}>
+              <div class="dropdown-divider" role="separator" />
+              <a
+                class="dropdown-item"
+                role="menuitem"
+                href="{base}/{$currentUser.npub}"
+                on:click={closeDropdown}
+              >
                 <svg
                   width="15"
                   height="15"
@@ -144,8 +170,13 @@
                 </svg>
                 マイまとめ
               </a>
-              <div class="dropdown-divider" />
-              <a class="dropdown-item" href="{base}/settings" on:click={closeDropdown}>
+              <div class="dropdown-divider" role="separator" />
+              <a
+                class="dropdown-item"
+                role="menuitem"
+                href="{base}/settings"
+                on:click={closeDropdown}
+              >
                 <svg
                   width="15"
                   height="15"
@@ -161,8 +192,8 @@
                 </svg>
                 設定
               </a>
-              <div class="dropdown-divider" />
-              <button class="dropdown-item danger" on:click={handleLogout}>
+              <div class="dropdown-divider" role="separator" />
+              <button class="dropdown-item danger" role="menuitem" on:click={handleLogout}>
                 <svg
                   width="15"
                   height="15"
@@ -260,7 +291,7 @@
 
   .btn-login {
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     border: none;
     border-radius: var(--radius-btn);
     padding: 8px 20px;
@@ -303,7 +334,7 @@
     justify-content: center;
     font-size: 13px;
     font-weight: 700;
-    color: var(--accent-dark);
+    color: var(--accent-text);
     flex-shrink: 0;
     overflow: hidden;
   }

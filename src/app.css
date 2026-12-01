@@ -13,8 +13,13 @@
      端末のライト/ダーク設定に合わせる。色の切り替え自体は下の @media で行う。 */
   color-scheme: light dark;
 
-  --accent: #f97316;
-  --accent-dark: #ea580c;
+  /* ブランドのオレンジ。ロゴ・線・枠・ボタンの地に使う。 */
+  --accent: #fb923c;
+  --accent-dark: #f97316;
+  /* オレンジ地の上の文字（ボタンなど）。#fb923c 上で 6.92:1。 */
+  --on-accent: #431407;
+  /* 白地・背景色の上に置くオレンジ系の文字やリンク。 */
+  --accent-text: #431407;
   --accent-pale: #fff8f4;
   --accent-mid: #fde8dc;
   --bg: #fff8f4;
@@ -63,6 +68,9 @@
   :root {
     --accent: #fb923c;
     --accent-dark: #f97316;
+    --on-accent: #431407;
+    /* 暗い背景ではオレンジのままで読める（カード上 6.70:1）。 */
+    --accent-text: #fb923c;
     --accent-pale: #2a1810;
     --accent-mid: #3a2418;
     --bg: #1c1917;

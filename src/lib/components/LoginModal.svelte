@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dialogFocus } from '$lib/actions/dialogFocus';
   import { createEventDispatcher } from 'svelte';
 
   export let launching: boolean = false;
@@ -20,7 +21,7 @@
   on:click={handleOverlayClick}
   on:keydown={(e) => e.key === 'Escape' && dispatch('close')}
 >
-  <div class="modal" role="dialog" aria-modal="true" aria-label="ログイン">
+  <div class="modal" role="dialog" use:dialogFocus aria-modal="true" aria-label="ログイン">
     <button class="modal-close" on:click={() => dispatch('close')} aria-label="閉じる">×</button>
     <h2 class="modal-title">まとめたーへようこそ</h2>
     <p class="modal-lead">
@@ -116,7 +117,7 @@
 
   .modal-close:hover {
     background: var(--accent-mid);
-    color: var(--accent-dark);
+    color: var(--accent-text);
   }
 
   .modal-title {
@@ -138,7 +139,7 @@
   }
 
   .modal-lead b {
-    color: var(--accent-dark);
+    color: var(--accent-text);
     font-weight: 700;
   }
 
@@ -180,7 +181,7 @@
     height: 34px;
     border-radius: 9px;
     background: rgba(255, 255, 255, 0.22);
-    color: #fff;
+    color: var(--on-accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -207,13 +208,14 @@
     font-family: var(--font-ui);
     font-size: 15px;
     font-weight: 800;
-    color: #fff;
+    color: var(--on-accent);
     margin: 0 0 1px;
   }
 
   .login-btn-desc {
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--on-accent);
+    opacity: 0.85;
   }
 
   .modal-note {
@@ -251,7 +253,7 @@
   }
 
   .modal-nostr-info a {
-    color: var(--accent);
+    color: var(--accent-text);
     font-weight: 700;
     text-decoration: none;
   }
