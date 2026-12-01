@@ -49,3 +49,9 @@ content（ブロックを空行で連結した Markdown）を、エディタ上�
 - チャンク = content を空行（`/\n\s*\n/`）で区切った非空の段落
 - 上の例は「見出し → 引用 → 2 段落のコメント → 引用」
 - 配列が消費するチャンク数の合計が content のチャンク数と一致しない場合、このタグは使われず、content の内容から推測して復元します
+
+## ライセンス
+
+[MIT License](./LICENSE) © 2026 naczuki
+
+配布されるビルドに含まれるライブラリのライセンス表示は [`static/THIRD_PARTY_NOTICES.txt`](./static/THIRD_PARTY_NOTICES.txt) にまとめています（サイト上では `/THIRD_PARTY_NOTICES.txt` で配信し、フッターからリンクしています）。依存ライブラリを追加・更新してビルドに入るものが変わったときは、このファイルも更新してください。
