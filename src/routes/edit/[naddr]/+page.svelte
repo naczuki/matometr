@@ -215,6 +215,7 @@
              autocomplete も切る。 -->
         <input
           id="matome-title"
+          aria-required="true"
           name="matome-title"
           class="field-input"
           type="text"

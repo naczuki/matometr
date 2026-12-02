@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from '$lib/actions/menuKeys';
   import { onDestroy, tick } from 'svelte';
   import { base } from '$app/paths';
   import { browser } from '$app/environment';
@@ -551,6 +552,7 @@
   <div
     class="npub-menu"
     role="menu"
+    use:menuKeys
     tabindex="-1"
     bind:this={npubMenuEl}
     style="left:{npubMenuX}px;top:{npubMenuY}px;"

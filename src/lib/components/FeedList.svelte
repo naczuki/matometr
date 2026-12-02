@@ -37,20 +37,25 @@
   });
 </script>
 
-{#if loading}
-  <div class="state">
-    <Spinner />
-    <div class="state-text">{loadingMessage}</div>
-  </div>
-{:else if error}
-  <div class="state">
-    <div class="state-text">{error}</div>
-  </div>
-{:else if empty}
-  <div class="state">
-    <div class="state-text">{emptyMessage}</div>
-  </div>
-{:else}
+<!-- 読み込み中・エラー・空の表示を読み上げるため、枠（role="status"）は常に置いておく。
+     一覧そのものは枠の外に出し、投稿が増えるたびに読み上げないようにする。 -->
+<div role="status">
+  {#if loading}
+    <div class="state">
+      <Spinner />
+      <div class="state-text">{loadingMessage}</div>
+    </div>
+  {:else if error}
+    <div class="state">
+      <div class="state-text">{error}</div>
+    </div>
+  {:else if empty}
+    <div class="state">
+      <div class="state-text">{emptyMessage}</div>
+    </div>
+  {/if}
+</div>
+{#if !loading && !error && !empty}
   <div class="feed">
     <slot />
     {#if !reachedEnd && onLoadMore}

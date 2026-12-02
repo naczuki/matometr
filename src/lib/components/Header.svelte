@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from '$lib/actions/menuKeys';
   import { base } from '$app/paths';
   import { onMount, tick } from 'svelte';
   import { currentUser, logout, reopenLoginModal } from '$lib/stores/auth';
@@ -135,7 +136,7 @@
           </button>
 
           {#if dropdownOpen}
-            <div class="dropdown" role="menu" bind:this={dropdownEl}>
+            <div class="dropdown" role="menu" use:menuKeys bind:this={dropdownEl}>
               <a class="dropdown-item" role="menuitem" href="{base}/new" on:click={closeDropdown}>
                 <svg
                   width="15"

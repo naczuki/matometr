@@ -30,7 +30,8 @@
   --ink3: #78716c;
   --border: #f0e8e0;
   --border2: #e2d5cb;
-  --repost: #16a34a;
+  /* リポスト・保存完了の緑。文字にも使うので白地で 5.02:1、背景色の上で 4.77:1。 */
+  --repost: #15803d;
   /* エラー・削除。文字色は背景とのコントラスト 4.5:1 以上。 */
   --danger: #dc2626;
   --danger-pale: #fff5f5;
@@ -107,6 +108,23 @@
 html,
 body {
   overflow-x: hidden;
+}
+
+/* 端末で「視差効果を減らす」「アニメーションを減らす」を選んでいる人には、
+   動き（回転・移動・スムーズスクロール）を止める。 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 html {

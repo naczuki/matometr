@@ -177,9 +177,12 @@
   <div class="page">
     <h1 class="page-title">{importing ? 'nosliからインポート' : 'まとめを作る'}</h1>
 
-    {#if importing}
-      <div class="import-banner">nosliまとめを読み込み中…</div>
-    {/if}
+    <!-- 読み込みの開始・終了を読み上げるため、枠（role="status"）は常に置いておく -->
+    <div role="status">
+      {#if importing}
+        <div class="import-banner">nosliまとめを読み込み中…</div>
+      {/if}
+    </div>
 
     <section class="card">
       <div class="field">
@@ -189,6 +192,7 @@
              autocomplete も切る。 -->
         <input
           id="matome-title"
+          aria-required="true"
           name="matome-title"
           class="field-input"
           type="text"
