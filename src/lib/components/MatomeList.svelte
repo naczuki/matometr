@@ -453,22 +453,27 @@
   $: showFollowingMsg = tab === 'following';
 </script>
 
-{#if loading}
-  <div class="state-wrap">
-    <Spinner />
-    <div class="state-text">読み込み中…</div>
-  </div>
-{:else if showFollowingMsg}
-  <div class="state-wrap">
-    <div class="state-icon">👥</div>
-    <div class="state-text">フォロー機能は準備中です</div>
-  </div>
-{:else if items.length === 0}
-  <div class="state-wrap">
-    <div class="state-icon">📋</div>
-    <div class="state-text">まだまとめがありません</div>
-  </div>
-{:else}
+<!-- 読み込み中・空の表示を読み上げるため、枠（role="status"）は常に置いておく。
+     一覧そのものは枠の外に出し、カードが増えるたびに読み上げないようにする。 -->
+<div role="status">
+  {#if loading}
+    <div class="state-wrap">
+      <Spinner />
+      <div class="state-text">読み込み中…</div>
+    </div>
+  {:else if showFollowingMsg}
+    <div class="state-wrap">
+      <div class="state-icon" aria-hidden="true">👥</div>
+      <div class="state-text">フォロー機能は準備中です</div>
+    </div>
+  {:else if items.length === 0}
+    <div class="state-wrap">
+      <div class="state-icon" aria-hidden="true">📋</div>
+      <div class="state-text">まだまとめがありません</div>
+    </div>
+  {/if}
+</div>
+{#if !loading && !showFollowingMsg && items.length > 0}
   <div class="matome-grid">
     {#each items as matome (matome.id)}
       <MatomeCard {matome} />

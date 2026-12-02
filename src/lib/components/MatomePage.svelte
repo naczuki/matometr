@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from '$lib/actions/menuKeys';
   import { dialogFocus } from '$lib/actions/dialogFocus';
   import { onDestroy, tick } from 'svelte';
   import { page } from '$app/stores';
@@ -571,7 +572,7 @@
             </svg>
           </button>
           {#if editMenuOpen}
-            <div class="edit-dropdown" role="menu" bind:this={editMenuEl}>
+            <div class="edit-dropdown" role="menu" use:menuKeys bind:this={editMenuEl}>
               <button
                 class="edit-dropdown-item"
                 role="menuitem"
@@ -825,7 +826,7 @@
               </svg>
             </button>
             {#if menuOpen}
-              <div class="menu-dropdown" role="menu" bind:this={menuEl}>
+              <div class="menu-dropdown" role="menu" use:menuKeys bind:this={menuEl}>
                 <button class="menu-item" role="menuitem" on:click={copyNaddr}>
                   <svg
                     width="13"

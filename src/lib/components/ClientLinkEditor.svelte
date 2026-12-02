@@ -28,6 +28,8 @@
   let newName = '';
   let newUrl = '';
   let addError = '';
+  // どちらの欄のエラーか（aria-invalid を付ける欄）。
+  let addErrorField: 'name' | 'url' | null = null;
   let showResetConfirm = false;
 
   function update(id: string, patch: Partial<Pick<ClientLink, 'name' | 'url' | 'enabled'>>): void {
@@ -39,15 +41,22 @@
   }
 
   function handleAdd(): void {
-    const error = validateName(newName) ?? validateUrl(kind, newUrl);
+    const nameError = validateName(newName);
+    const error = nameError ?? validateUrl(kind, newUrl);
     if (error) {
       addError = error;
+      addErrorField = nameError ? 'name' : 'url';
       return;
     }
     data = addLink(data, kind, { id: ulid(), name: newName, url: newUrl });
     newName = '';
     newUrl = '';
+    clearAddError();
+  }
+
+  function clearAddError(): void {
     addError = '';
+    addErrorField = null;
   }
 
   function handleReset(): void {
@@ -74,6 +83,7 @@
       {#each list as client (client.id)}
         {@const nameError = validateName(client.name)}
         {@const urlError = validateUrl(kind, client.url)}
+        {@const errorId = `client-error-${kind}-${client.id}`}
         <li class="row" class:disabled={!client.enabled}>
           <label class="toggle" title="メニューに表示">
             <input
@@ -94,6 +104,8 @@
               maxlength={NAME_MAX_LENGTH}
               placeholder="クライアント名"
               aria-label="{rowLabel(client.name)}のクライアント名"
+              aria-invalid={nameError ? 'true' : undefined}
+              aria-describedby={nameError ? errorId : undefined}
               value={client.name}
               on:input={(e) => update(client.id, { name: e.currentTarget.value })}
             />
@@ -105,11 +117,13 @@
               spellcheck="false"
               placeholder={urlPlaceholder}
               aria-label="{rowLabel(client.name)}のURL"
+              aria-invalid={urlError ? 'true' : undefined}
+              aria-describedby={!nameError && urlError ? errorId : undefined}
               value={client.url}
               on:input={(e) => update(client.id, { url: e.currentTarget.value })}
             />
             {#if nameError || urlError}
-              <p class="row-error" role="alert">
+              <p class="row-error" id={errorId} role="alert">
                 {nameError ?? urlError}{client.enabled ? '（直すまでメニューには出ません）' : ''}
               </p>
             {/if}
@@ -152,8 +166,10 @@
         maxlength={NAME_MAX_LENGTH}
         placeholder="クライアント名"
         aria-label="追加するクライアント名"
+        aria-invalid={addErrorField === 'name' ? 'true' : undefined}
+        aria-describedby={addErrorField === 'name' ? `client-add-error-${kind}` : undefined}
         bind:value={newName}
-        on:input={() => (addError = '')}
+        on:input={clearAddError}
       />
       <input
         class="field-input url-input"
@@ -162,13 +178,15 @@
         spellcheck="false"
         placeholder={urlPlaceholder}
         aria-label="追加するクライアントのURL"
+        aria-invalid={addErrorField === 'url' ? 'true' : undefined}
+        aria-describedby={addErrorField === 'url' ? `client-add-error-${kind}` : undefined}
         bind:value={newUrl}
-        on:input={() => (addError = '')}
+        on:input={clearAddError}
       />
       <button class="btn-add" type="submit">追加</button>
     </div>
     {#if addError}
-      <p class="row-error" role="alert">{addError}</p>
+      <p class="row-error" id="client-add-error-{kind}" role="alert">{addError}</p>
     {/if}
   </form>
 </section>

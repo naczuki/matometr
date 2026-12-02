@@ -88,9 +88,18 @@
   }
 </script>
 
-<!-- svelte-ignore a11y-click-events-have-key-events -->
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-<div class="overlay" role="dialog" use:dialogFocus aria-modal="true" on:click|self={handleNo}>
+<div
+  class="overlay"
+  role="dialog"
+  use:dialogFocus
+  aria-modal="true"
+  aria-label="Nostrにお知らせを投稿"
+  on:click|self={handleNo}
+  on:keydown={(e) => {
+    if (e.key === 'Escape' && !posting) handleCancel();
+  }}
+>
   <div class="modal">
     {#if step === 1}
       <p class="modal-msg">Nostrにお知らせを投稿しますか？</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from '$lib/actions/menuKeys';
   import { onMount, onDestroy, tick } from 'svelte';
   import { nip19 } from 'nostr-tools';
   import { base } from '$app/paths';
@@ -83,6 +84,15 @@
     reactionComplete || reactionEvents.length > 0 ? String(reactionEvents.length) : '';
   $: repostCountText =
     reactionComplete || repostEvents.length > 0 ? String(repostEvents.length) : '';
+
+  // 一覧を開いて中身がまだないときだけ、状態を読み上げる。
+  $: reactionStatusText = !reactionsOpen
+    ? ''
+    : reactionEvents.length > 0 || repostEvents.length > 0
+      ? ''
+      : reactionLoading
+        ? '読み込み中…'
+        : 'まだリアクション・リポストはありません';
 
   // ボタンの見た目は数字だけなので、読み上げ用に何の数かを添える。
   $: reactionTriggerLabel =
@@ -257,7 +267,7 @@
     : { text: '', urls: [], videoUrls: [] };
   $: segments = parseNostrRefs(parsedContent.text, emojiMap, note?.tags ?? []);
 
-  type ImetaInfo = { poster?: string; w?: number; h?: number };
+  type ImetaInfo = { poster?: string; w?: number; h?: number; alt?: string };
 
   $: imetaMap = (() => {
     const map = new Map<string, ImetaInfo>();
@@ -273,6 +283,8 @@
         const val = tag[i].slice(sp + 1);
         if (key === 'url') url = val;
         if (key === 'image' && val) info.poster = val;
+        // NIP-92 の画像の説明（投稿したクライアントが付けていれば）。
+        if (key === 'alt' && val.trim()) info.alt = val.trim();
         if (key === 'dim') {
           const [wStr, hStr] = val.split('x');
           const w = parseInt(wStr ?? '', 10);
@@ -296,6 +308,15 @@
   $: cwReason = note ? contentWarningReason(note.tags) : null;
   $: hasCw = cwReason !== null;
   let cwRevealed = false;
+  let cwShowBtn: HTMLButtonElement | undefined;
+  let cwHideBtn: HTMLButtonElement | undefined;
+
+  // 表示／隠すを切り替えたら、押したボタンが消えるので、入れ替わりのボタンへフォーカスを移す。
+  async function setCwRevealed(v: boolean): Promise<void> {
+    cwRevealed = v;
+    await tick();
+    (v ? cwHideBtn : cwShowBtn)?.focus();
+  }
 
   let failedImages: Set<string> = new Set();
   let failedVideos: Set<string> = new Set();
@@ -369,7 +390,7 @@
 
   async function copyNevent(): Promise<void> {
     if (!menuNevent) return;
-    menuOpen = false;
+    closeMenu(true);
     try {
       await navigator.clipboard.writeText(menuNevent);
       copyToast = true;
@@ -430,22 +451,17 @@
           <div class="note-pub">{shortNpubFromPubkey(note.pubkey)}</div>
         </div>
       </a>
-      <span
+      <!-- キーボード（Enter/Space）で開いたとき（detail が 0）は最初の項目へフォーカスを移す。 -->
+      <button
+        type="button"
         class="note-time"
-        role="button"
-        tabindex="0"
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         aria-label="{formatAbsoluteTime(note.createdAt)} の投稿メニュー"
         bind:this={timeBtn}
-        on:click={openMenu}
+        on:click={(e) => openMenu(e, e.detail === 0)}
         on:keydown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            openMenu(e, true);
-          } else if (e.key === 'Escape') {
-            closeMenu(true);
-          }
+          if (e.key === 'Escape') closeMenu(true);
         }}
       >
         {formatAbsoluteTime(note.createdAt)}<svg
@@ -458,10 +474,11 @@
           stroke-linecap="round"
           stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg
         >
-      </span>
+      </button>
     </div>
     <div class="cw-wrap">
-      <div class="note-body" class:cw-blurred={hasCw && !cwRevealed}>
+      <!-- 隠している間は、読み上げ・Tab 移動でも中身に届かないようにする（inert）。 -->
+      <div class="note-body" class:cw-blurred={hasCw && !cwRevealed} inert={hasCw && !cwRevealed}>
         <div class="note-content">
           {#each segments as segment}
             {#if segment.type === 'text'}
@@ -535,8 +552,17 @@
                   <a href={url} target="_blank" rel="noopener noreferrer">{url}</a>
                 </div>
               {:else}
+                {@const imgAlt = imetaMap.get(url)?.alt}
                 <div class="media-wrap">
-                  <a href={url} target="_blank" rel="noopener noreferrer" class="img-link">
+                  <!-- 画像だけのリンクなので、リンク先（画像を開く）を名前にする。
+                       投稿に画像の説明があれば添える。 -->
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="img-link"
+                    aria-label={imgAlt ? `画像を開く：${imgAlt}` : '画像を開く'}
+                  >
                     <img
                       src={url}
                       alt=""
@@ -553,32 +579,35 @@
       </div>
 
       {#if hasCw && !cwRevealed}
-        <div
+        <button
+          type="button"
           class="cw-overlay"
-          role="button"
-          tabindex="0"
-          on:click={() => (cwRevealed = true)}
-          on:keydown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              cwRevealed = true;
-            }
-          }}
+          bind:this={cwShowBtn}
+          on:click={() => setCwRevealed(true)}
         >
-          <div class="cw-pill">
-            <span class="cw-pill-text">⚠️{cwReason ? ' ' + cwReason : ''}</span>
-          </div>
-          <div class="cw-hint">タップして表示</div>
-        </div>
+          <span class="cw-pill">
+            <span class="cw-pill-text"
+              ><span aria-hidden="true">⚠️</span><span class="sr-only">注意：</span>{cwReason
+                ? ' ' + cwReason
+                : ''}</span
+            >
+          </span>
+          <span class="cw-hint">タップして表示</span>
+        </button>
       {/if}
     </div>
 
     {#if hasCw && cwRevealed}
       <div class="cw-hide-wrap">
-        <button class="cw-hide-btn" on:click={() => (cwRevealed = false)}>隠す</button>
+        <button class="cw-hide-btn" bind:this={cwHideBtn} on:click={() => setCwRevealed(false)}
+          >隠す</button
+        >
       </div>
     {/if}
 
+    <!-- 一覧を開いたときの「読み込み中…」「まだ…ありません」を読み上げる。
+         枠は常に置き、見た目の同じ文言は読み上げから外して二重にしない。 -->
+    <span class="sr-only" role="status">{reactionStatusText}</span>
     <div class="reaction-bar">
       <button
         type="button"
@@ -641,9 +670,11 @@
     {#if reactionsOpen}
       <div class="reaction-panel">
         {#if reactionLoading && reactionEvents.length === 0 && repostEvents.length === 0}
-          <div class="reaction-status">読み込み中…</div>
+          <div class="reaction-status" aria-hidden="true">読み込み中…</div>
         {:else if reactionEvents.length === 0 && repostEvents.length === 0}
-          <div class="reaction-status">まだリアクション・リポストはありません</div>
+          <div class="reaction-status" aria-hidden="true">
+            まだリアクション・リポストはありません
+          </div>
         {:else}
           {#each reactionGroups as group (group.key)}
             <div class="reaction-row">
@@ -727,6 +758,7 @@
     bind:this={menuEl}
     style="left:{menuX}px;top:{menuY}px"
     role="menu"
+    use:menuKeys
     tabindex="-1"
     on:click|stopPropagation
     on:keydown|stopPropagation={(e) => {
@@ -755,20 +787,9 @@
         {/if}
       {/each}
     {/if}
-    <div
-      class="note-menu-item"
-      role="menuitem"
-      tabindex="0"
-      on:click={copyNevent}
-      on:keydown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          copyNevent();
-        }
-      }}
-    >
+    <button type="button" class="note-menu-item" role="menuitem" on:click={copyNevent}>
       neventをコピー
-    </div>
+    </button>
   </div>
 {/if}
 
@@ -876,6 +897,10 @@
   }
 
   .note-time {
+    border: 0;
+    background: none;
+    font-family: inherit;
+    line-height: inherit;
     display: inline-flex;
     align-items: center;
     gap: 3px;
@@ -915,6 +940,10 @@
 
   .note-menu-item {
     display: block;
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
     padding: 10px 14px;
     font-size: 13px;
     color: var(--ink);
@@ -1069,6 +1098,8 @@
   }
 
   .note-body.cw-blurred {
+    /* 本文が 1 行でも、上に重ねる注意書き（ピル＋案内）が収まる高さを確保する。 */
+    min-height: 80px;
     pointer-events: none;
     user-select: none;
   }
@@ -1090,6 +1121,12 @@
   .cw-overlay {
     position: absolute;
     inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1100,7 +1137,9 @@
   }
 
   .cw-pill {
-    background: rgba(0, 0, 0, 0.45);
+    display: block;
+    /* 下が白っぽくても白い文字が 4.5:1 以上になる濃さ。 */
+    background: rgba(0, 0, 0, 0.65);
     padding: 6px 18px;
     border-radius: 9999px;
     max-width: 90%;
@@ -1124,8 +1163,10 @@
   }
 
   .cw-hint {
+    display: block;
     font-size: 11px;
-    color: rgba(255, 255, 255, 0.9);
+    /* 下はぼかした本文（カードの地色）なので、白ではなく地色に対して読める色にする。 */
+    color: var(--ink2);
     font-family: var(--font-ui);
     font-weight: 700;
   }

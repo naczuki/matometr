@@ -326,7 +326,8 @@
     flex-direction: column;
     align-items: center;
     gap: 1px;
-    background: rgba(0, 0, 0, 0.5);
+    /* 下が白っぽくても白い文字が 4.5:1 以上になる濃さ。 */
+    background: rgba(0, 0, 0, 0.65);
     padding: 5px 16px;
     border-radius: 14px;
     max-width: 90%;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { menuKeys } from '$lib/actions/menuKeys';
   import { tick } from 'svelte';
   import { sortableAction } from '$lib/actions/sortable';
   import { fetchNotesByIds, fetchNoteWithRelayListFallback } from '$lib/services/NostrClient';
@@ -27,6 +28,29 @@
   let sortLoading = false;
   let sortError = '';
   let sortMenuOpen = false;
+  let sortBtn: HTMLButtonElement;
+  let sortMenuEl: HTMLElement;
+
+  // キーボード（Enter/Space）で開いたときは最初の項目へフォーカスを移す。
+  async function toggleSortMenu(e: MouseEvent): Promise<void> {
+    sortMenuOpen = !sortMenuOpen;
+    if (sortMenuOpen && e.detail === 0) {
+      await tick();
+      sortMenuEl?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    }
+  }
+
+  // メニューを閉じたら、開いたボタンへフォーカスを戻す（項目が消えて迷子にならないように）。
+  function closeSortMenu(): void {
+    if (!sortMenuOpen) return;
+    sortMenuOpen = false;
+    sortBtn?.focus();
+  }
+
+  function chooseSort(mode: 'simple' | 'reply'): void {
+    closeSortMenu();
+    void sortByTime(mode);
+  }
   let notesCache = new Map<string, Note>();
   let pendingInsertIndex: number | null = null;
   let openGapId: string | null = null;
@@ -402,11 +426,16 @@
   }
 </script>
 
-<svelte:window on:click={() => (sortMenuOpen = false)} />
+<svelte:window
+  on:click={() => (sortMenuOpen = false)}
+  on:keydown={(e) => {
+    if (e.key === 'Escape' && sortMenuOpen) closeSortMenu();
+  }}
+/>
 
 <section class="blocks-section">
   <div class="blocks-header">
-    <span class="blocks-label">まとめの中身</span>
+    <h2 class="blocks-label">まとめの中身</h2>
     {#if noteCount > 0}
       <span class="blocks-badge">{noteCount}件の投稿</span>
     {/if}
@@ -418,7 +447,8 @@
           disabled={sortLoading}
           aria-haspopup="menu"
           aria-expanded={sortMenuOpen}
-          on:click|stopPropagation={() => (sortMenuOpen = !sortMenuOpen)}
+          bind:this={sortBtn}
+          on:click|stopPropagation={toggleSortMenu}
         >
           {sortLoading ? '取得中…' : '時系列に並べる'}
           <svg
@@ -437,12 +467,12 @@
           </svg>
         </button>
         {#if sortMenuOpen}
-          <div class="sort-dropdown" role="menu">
+          <div class="sort-dropdown" role="menu" use:menuKeys bind:this={sortMenuEl}>
             <button
               class="sort-dropdown-item"
               type="button"
               role="menuitem"
-              on:click={() => sortByTime('simple')}
+              on:click={() => chooseSort('simple')}
             >
               <span class="sort-item-title">時刻順（単純）</span>
               <span class="sort-item-desc">全ポストを時刻昇順に並べます</span>
@@ -451,7 +481,7 @@
               class="sort-dropdown-item"
               type="button"
               role="menuitem"
-              on:click={() => sortByTime('reply')}
+              on:click={() => chooseSort('reply')}
             >
               <span class="sort-item-title">リプライ考慮</span>
               <span class="sort-item-desc">返信を元の投稿の下にまとめます</span>
@@ -518,11 +548,16 @@
                     type="text"
                     aria-label="{blockLabel(block, i)}の URL"
                     aria-invalid={pasteErrors.get(block.id) ? 'true' : undefined}
+                    aria-describedby={pasteErrors.get(block.id)
+                      ? `paste-error-${block.id}`
+                      : undefined}
                     placeholder="投稿の URL / nevent1 / note1 を貼り付け"
                     on:input={(e) => handleNoteInput(block.id, e.currentTarget.value)}
                   />
                   {#if pasteErrors.get(block.id)}
-                    <p class="parse-error" role="alert">{pasteErrors.get(block.id)}</p>
+                    <p class="parse-error" id="paste-error-{block.id}" role="alert">
+                      {pasteErrors.get(block.id)}
+                    </p>
                   {/if}
                 {/if}
               {:else if block.type === 'comment'}
@@ -543,7 +578,11 @@
                     class="comment-preview"
                     on:click={() => startEditingComment(block.id)}
                     on:keydown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') startEditingComment(block.id);
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        // Space でページがスクロールしないようにする。
+                        e.preventDefault();
+                        startEditingComment(block.id);
+                      }
                     }}
                     role="button"
                     tabindex="0"
@@ -656,6 +695,7 @@
   }
 
   .blocks-label {
+    margin: 0;
     font-family: var(--font-ui);
     font-size: 14px;
     font-weight: 700;
@@ -863,7 +903,8 @@
     display: block;
     font-size: 10px;
     font-weight: 700;
-    color: var(--ink3);
+    /* コメントの面（--accent-mid）の上でも 4.5:1 以上にするため --ink2。 */
+    color: var(--ink2);
     text-transform: uppercase;
     letter-spacing: 0.06em;
     margin-bottom: 5px;
@@ -899,7 +940,9 @@
     color: var(--ink3);
     background: none;
     border: none;
-    padding: 4px 0 0;
+    /* 押せる範囲を高さ 24px 以上にする（WCAG 2.5.8）。 */
+    min-height: 24px;
+    padding: 4px 0;
     cursor: pointer;
     text-decoration: underline;
     display: block;
