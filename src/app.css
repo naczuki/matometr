@@ -32,6 +32,8 @@
   --border2: #e2d5cb;
   /* リポスト・保存完了の緑。文字にも使うので白地で 5.02:1、背景色の上で 4.77:1。 */
   --repost: #15803d;
+  /* リポストの帯の地。--repost の文字で 4.79:1。 */
+  --repost-pale: #f0fdf4;
   /* エラー・削除。文字色は背景とのコントラスト 4.5:1 以上。 */
   --danger: #dc2626;
   --danger-pale: #fff5f5;
@@ -82,6 +84,7 @@
     --border: #44403c;
     --border2: #57534e;
     --repost: #4ade80;
+    --repost-pale: #14291c;
     --danger: #f87171;
     --danger-pale: #3b1d1d;
     --danger-border: #7f1d1d;

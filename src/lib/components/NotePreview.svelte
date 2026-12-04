@@ -20,6 +20,7 @@
     contentWarningReason
   } from '$lib/utils/nostr';
   import Avatar from '$lib/components/Avatar.svelte';
+  import RepostLabel from '$lib/components/RepostLabel.svelte';
 
   export let note: Note;
   export let selected = false;
@@ -30,11 +31,6 @@
   export let repostedBy: string | null = null;
 
   $: requestProfile(note.pubkey);
-  $: if (repostedBy) requestProfile(repostedBy);
-  $: repostedByProfile = repostedBy ? $profiles.get(repostedBy) : undefined;
-  $: repostedByName = repostedBy
-    ? (repostedByProfile?.displayName ?? repostedByProfile?.name ?? shortNpubFromPubkey(repostedBy))
-    : '';
   $: profile = $profiles.get(note.pubkey);
   $: picture = profile?.picture ?? null;
   $: author = profile?.displayName ?? profile?.name ?? shortNpubFromPubkey(note.pubkey);
@@ -76,28 +72,17 @@
   }
 </script>
 
-<button class="post" class:selected on:click={handleClick} type="button">
+<button
+  class="post"
+  class:selected
+  class:is-repost={repostedBy}
+  on:click={handleClick}
+  type="button"
+>
   <div class="check" aria-hidden="true">{selected ? '✓' : ''}</div>
   <div class="post-body">
     {#if repostedBy}
-      <div class="repost-by">
-        <svg
-          class="repost-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="17 1 21 5 17 9" />
-          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-          <polyline points="7 23 3 19 7 15" />
-          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-        </svg>
-        <span class="repost-name">{repostedByName}</span><span class="repost-text">がリポスト</span>
-      </div>
+      <div class="repost-by"><RepostLabel pubkey={repostedBy} /></div>
     {/if}
     <div class="post-header">
       <Avatar pubkey={note.pubkey} {picture} name={author} size={26} />
@@ -184,6 +169,17 @@
     box-shadow: var(--shadow-tappable);
   }
 
+  /* リポストは左端に緑の線を引き、上の「○○がリポスト」の帯と合わせて普通の投稿と見分ける。 */
+  .post.is-repost {
+    border-left: 3px solid var(--repost);
+  }
+
+  .repost-by {
+    display: flex;
+    min-width: 0;
+    margin-bottom: 8px;
+  }
+
   /* 枠線を外したので、選択中はレイアウトを動かさない outline で示す。 */
   .post.selected {
     outline: 2px solid var(--accent-text);
@@ -214,39 +210,6 @@
   .post-body {
     flex: 1;
     min-width: 0;
-  }
-
-  /* 「○○がリポスト」。アイコンと文字で示し、色（--repost、白地 5.02:1）だけに頼らない。 */
-  .repost-by {
-    display: flex;
-    align-items: center;
-    margin-bottom: 6px;
-    /* 右上に重ねる「リポストで追加」（RepostPreview）と名前が重ならないよう空けておく */
-    padding-right: 100px;
-    min-height: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--repost);
-    font-family: var(--font-ui);
-    min-width: 0;
-  }
-
-  .repost-icon {
-    width: 13px;
-    height: 13px;
-    flex-shrink: 0;
-    margin-right: 5px;
-  }
-
-  .repost-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-
-  .repost-text {
-    flex-shrink: 0;
   }
 
   .post-header {

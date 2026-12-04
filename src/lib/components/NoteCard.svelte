@@ -31,6 +31,7 @@
   import { fillOpenUrl, isNostrUri, type EventIds } from '$lib/utils/clientLinks';
   import QuotedNote from '$lib/components/QuotedNote.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import RepostLabel from '$lib/components/RepostLabel.svelte';
 
   export let nevent: string;
   export let num: number = 0;
@@ -236,11 +237,6 @@
     };
   });
 
-  $: repostedByProfile = repostedBy ? $profiles.get(repostedBy) : undefined;
-  $: repostedByName = repostedBy
-    ? (repostedByProfile?.displayName ?? repostedByProfile?.name ?? shortNpubFromPubkey(repostedBy))
-    : '';
-
   $: profile = note ? $profiles.get(note.pubkey) : undefined;
   $: authorName = profile?.displayName ?? profile?.name ?? shortNpubFromPubkey(note?.pubkey ?? '');
   $: picture = profile?.picture ?? null;
@@ -427,6 +423,7 @@
   class="note-card"
   aria-label={total > 0 ? `投稿 ${num} / ${total}` : undefined}
   class:indented={indent}
+  class:is-repost={repostedBy}
   id={anchorId ? 'note-' + anchorId : undefined}
   bind:this={cardEl}
 >
@@ -447,26 +444,7 @@
   {/if}
 
   {#if repostedBy}
-    <div class="repost-row">
-      <svg
-        class="repost-icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <polyline points="17 1 21 5 17 9" />
-        <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-        <polyline points="7 23 3 19 7 15" />
-        <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-      </svg>
-      <a class="repost-link" href="{base}/{nip19.npubEncode(repostedBy)}"
-        >{truncateName(repostedByName)}</a
-      ><span class="repost-text">がリポスト</span>
-    </div>
+    <div class="repost-row"><RepostLabel pubkey={repostedBy} link size="md" /></div>
   {/if}
 
   {#if loadError}
@@ -861,41 +839,15 @@
     margin-bottom: 10px;
   }
 
-  /* 「○○がリポスト」。色だけに頼らないよう、アイコンと文字で示す。
-     --repost は白地 5.02:1・ダーク 4.5:1 以上で、文字にも使える。 */
   .repost-row {
     display: flex;
-    align-items: center;
+    min-width: 0;
     margin-bottom: 10px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--repost);
-    font-family: var(--font-ui);
-    min-width: 0;
   }
 
-  .repost-icon {
-    width: 15px;
-    height: 15px;
-    flex-shrink: 0;
-    margin-right: 6px;
-  }
-
-  .repost-link {
-    color: inherit;
-    text-decoration: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-
-  .repost-link:hover {
-    text-decoration: underline;
-  }
-
-  .repost-text {
-    flex-shrink: 0;
+  /* リポストは左端に緑の線を引き、上の「○○がリポスト」の帯と合わせて普通の投稿と見分ける。 */
+  .note-card.is-repost {
+    border-left: 3px solid var(--repost);
   }
 
   /* リプライ先は囲みなしのテキスト表示（@名前）。タップで親へスクロール。 */

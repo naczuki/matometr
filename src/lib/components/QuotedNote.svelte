@@ -20,6 +20,7 @@
   } from '$lib/utils/nostr';
   import { timeAgo } from '$lib/utils/time';
   import Avatar from '$lib/components/Avatar.svelte';
+  import RepostLabel from '$lib/components/RepostLabel.svelte';
 
   export let eventId: string;
   /** リレーヒント（nevent から）。既定リレーに無ければここに問い合わせる。 */
@@ -77,11 +78,6 @@
       repostSub?.unsubscribe();
     };
   });
-
-  $: repostedByProfile = repostedBy ? $profiles.get(repostedBy) : undefined;
-  $: repostedByName = repostedBy
-    ? (repostedByProfile?.displayName ?? repostedByProfile?.name ?? shortNpubFromPubkey(repostedBy))
-    : '';
 
   $: profile = note ? $profiles.get(note.pubkey) : undefined;
   $: authorName = profile?.displayName ?? profile?.name ?? shortNpubFromPubkey(note?.pubkey ?? '');
@@ -143,26 +139,7 @@
     <span class="quoted-state">取得中…</span>
   {:else}
     {#if repostedBy}
-      <div class="quoted-repost">
-        <svg
-          class="quoted-repost-icon"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="17 1 21 5 17 9" />
-          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-          <polyline points="7 23 3 19 7 15" />
-          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-        </svg>
-        <span class="quoted-repost-name">{truncateName(repostedByName)}</span><span
-          class="quoted-repost-text">がリポスト</span
-        >
-      </div>
+      <div class="quoted-repost"><RepostLabel pubkey={repostedBy} /></div>
     {/if}
     <div class="quoted-header">
       <Avatar pubkey={note.pubkey} {picture} name={authorName} size={20} />
@@ -279,34 +256,10 @@
 </div>
 
 <style>
-  /* 「○○がリポスト」。アイコンと文字で示し、色（--repost、白地 5.02:1）だけに頼らない。 */
   .quoted-repost {
     display: flex;
-    align-items: center;
-    margin-bottom: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--repost);
-    font-family: var(--font-ui);
     min-width: 0;
-  }
-
-  .quoted-repost-icon {
-    width: 13px;
-    height: 13px;
-    flex-shrink: 0;
-    margin-right: 5px;
-  }
-
-  .quoted-repost-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    min-width: 0;
-  }
-
-  .quoted-repost-text {
-    flex-shrink: 0;
+    margin-bottom: 8px;
   }
 
   /* 引用は他人の投稿を持ち込んだ異物で、カードの中に入れ子になる。
