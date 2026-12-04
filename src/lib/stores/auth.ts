@@ -176,11 +176,6 @@ const NOSTR_LOGIN_CSS = `
   }
 `;
 
-// nostr-login のモーダル（nl-auth）が開いたことを知らせる通知ストア
-// （Header / MatomePage が購読して自作のログイン方法選択モーダルを閉じる）
-const _nostrLoginOpened = writable(0);
-export const nostrLoginOpened = { subscribe: _nostrLoginOpened.subscribe };
-
 const _origAttachShadow = Element.prototype.attachShadow;
 let _stylesSetup = false;
 
@@ -192,12 +187,6 @@ function setupNostrLoginStyles(): void {
     configurable: true,
     value(this: Element, init: ShadowRootInit): ShadowRoot {
       const root = _origAttachShadow.call(this, init);
-      if (this.tagName === 'NL-AUTH') {
-        // nostr-login のモーダルが開いた。自作のログイン方法選択モーダルが
-        // 下に残っていると、nostr-login 側の画面が短いとき（Your profiles など）に
-        // 下端からはみ出して見えるため、購読側で閉じてもらう。
-        _nostrLoginOpened.update((n) => n + 1);
-      }
       if (this.tagName.startsWith('NL-')) {
         // CSS は shadow 境界を越えないため各 NL-* ルートに注入する
         const style = document.createElement('style');

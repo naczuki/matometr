@@ -19,7 +19,7 @@
   } from '$lib/services/NostrClient';
   import type { Note } from '$lib/types';
   import { profiles, requestProfile } from '$lib/stores/profiles';
-  import { currentUser, nostrLoginOpened } from '$lib/stores/auth';
+  import { currentUser } from '$lib/stores/auth';
   import { markDeleted } from '$lib/stores/deletedMatomes';
   import { markFaved } from '$lib/stores/favs';
   import { avatarStyle } from '$lib/utils/avatar';
@@ -279,12 +279,6 @@
   let favLoginLaunching = false;
 
   $: if ($currentUser) {
-    showFavLoginModal = false;
-    showFavNostrModal = false;
-  }
-
-  // nostr-login のモーダルが開いたら自作モーダルを閉じる（下に重なって残らないように）
-  $: if ($nostrLoginOpened) {
     showFavLoginModal = false;
     showFavNostrModal = false;
   }
