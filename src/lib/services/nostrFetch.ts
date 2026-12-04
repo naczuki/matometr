@@ -12,12 +12,14 @@ import {
   defaultIfEmpty
 } from 'rxjs';
 import { nip19 } from 'nostr-tools';
+import type { NostrEvent } from 'nostr-tools';
 import type { AddressPointer } from 'nostr-tools/nip19';
 import { DEFAULT_RELAYS, SEARCH_RELAYS } from '$lib/stores/relays';
 import { Matome } from '$lib/entities/Matome';
 import type { UserProfile, Note } from '$lib/types';
 import { toNote, withRelays, HEX_64, getClient } from './nostrCore';
 import { resolveRepostTarget, embeddedRepostedNote } from '$lib/utils/nostr';
+import { nextPageCursor } from './paging';
 
 export function fetchMatomeListWithRelay(
   limit = 30,
@@ -499,6 +501,62 @@ export function fetchProfiles(pubkeys: string[]): Observable<UserProfile> {
   );
 }
 
+// まとめへのリアクション（kind:7 / #a）を 1 ページで取る件数。limit を付けないとリレー側の
+// 既定上限で黙って打ち切られることがあるため、明示した limit でページングして取り切る。
+// リレーの上限より小さい値にしておかないと「フルページ未満＝取り切り」と誤判定するので小さめ。
+const MATOME_REACTION_PAGE_LIMIT = 100;
+
+/**
+ * 指定したまとめ（a タグ値）へのリアクション（kind:7）を、全リレーから最後まで取り切る。
+ * 件数は打ち切らない。ページングは reactions.ts と同じ watermark 方式（paging.ts）。
+ * イベント id で重複排除した kind:7 を流し、全ページ取り切ったら complete する。
+ */
+function fetchAllMatomeReactions(aValues: string[]): Observable<NostrEvent> {
+  return new Observable<NostrEvent>((subscriber) => {
+    const client = getClient();
+    const seen = new Set<string>();
+    let pageSub: Subscription | null = null;
+    let closed = false;
+
+    const fetchPage = (until: number | undefined): void => {
+      const relayCount = new Map<string, number>();
+      const relayMin = new Map<string, number>();
+      const filters = {
+        kinds: [7],
+        '#a': aValues,
+        limit: MATOME_REACTION_PAGE_LIMIT,
+        ...(until !== undefined ? { until } : {})
+      };
+      pageSub = client.use(createRxOneshotReq({ filters })).subscribe({
+        next({ event, from }) {
+          relayCount.set(from, (relayCount.get(from) ?? 0) + 1);
+          const prevMin = relayMin.get(from);
+          if (prevMin === undefined || event.created_at < prevMin)
+            relayMin.set(from, event.created_at);
+          if (seen.has(event.id)) return;
+          seen.add(event.id);
+          subscriber.next(event);
+        },
+        error(err) {
+          subscriber.error(err);
+        },
+        complete() {
+          if (closed) return;
+          const next = nextPageCursor(relayCount, relayMin, MATOME_REACTION_PAGE_LIMIT, until);
+          if (next === null) subscriber.complete();
+          else fetchPage(next);
+        }
+      });
+    };
+
+    fetchPage(undefined);
+    return () => {
+      closed = true;
+      pageSub?.unsubscribe();
+    };
+  });
+}
+
 export function fetchReactionCounts(
   matomes: { pubkey: string; dTag: string }[]
 ): Observable<Map<string, number>> {
@@ -507,36 +565,25 @@ export function fetchReactionCounts(
       s.next(new Map());
       s.complete();
     });
-  const client = getClient();
   const aValues = matomes.map((m) => `30023:${m.pubkey}:${m.dTag}`);
-  const rxReq = createRxOneshotReq({
-    filters: { kinds: [7], '#a': aValues }
-  });
 
   return new Observable((subscriber) => {
     const counts = new Map<string, number>();
-    const seen = new Set<string>();
-
-    const sub = client
-      .use(rxReq)
-      .pipe(uniq())
-      .subscribe({
-        next({ event }) {
-          if (seen.has(event.id)) return;
-          seen.add(event.id);
-          const aTag = event.tags.find(([k]) => k === 'a');
-          if (aTag?.[1]) {
-            counts.set(aTag[1], (counts.get(aTag[1]) ?? 0) + 1);
-          }
-        },
-        error(err) {
-          subscriber.error(err);
-        },
-        complete() {
-          subscriber.next(counts);
-          subscriber.complete();
+    const sub = fetchAllMatomeReactions(aValues).subscribe({
+      next(event) {
+        const aTag = event.tags.find(([k]) => k === 'a');
+        if (aTag?.[1]) {
+          counts.set(aTag[1], (counts.get(aTag[1]) ?? 0) + 1);
         }
-      });
+      },
+      error(err) {
+        subscriber.error(err);
+      },
+      complete() {
+        subscriber.next(counts);
+        subscriber.complete();
+      }
+    });
     return () => sub.unsubscribe();
   });
 }
@@ -550,24 +597,20 @@ export function fetchReactionsForMatome(
   const aTagValue = `30023:${pubkey}:${dTag}`;
 
   const count$ = new Observable<number>((subscriber) => {
-    const seen = new Set<string>();
-    const rxReq = createRxOneshotReq({ filters: { kinds: [7], '#a': [aTagValue] } });
-    const sub = client
-      .use(rxReq)
-      .pipe(uniq())
-      .subscribe({
-        next({ event }) {
-          seen.add(event.id);
-        },
-        complete() {
-          subscriber.next(seen.size);
-          subscriber.complete();
-        },
-        error() {
-          subscriber.next(0);
-          subscriber.complete();
-        }
-      });
+    let count = 0;
+    const sub = fetchAllMatomeReactions([aTagValue]).subscribe({
+      next() {
+        count++;
+      },
+      complete() {
+        subscriber.next(count);
+        subscriber.complete();
+      },
+      error() {
+        subscriber.next(0);
+        subscriber.complete();
+      }
+    });
     return () => sub.unsubscribe();
   });
 
