@@ -29,6 +29,8 @@
   export let matomePostPubkeys: Map<string, string> = new Map();
   // タイムラインのリポストなら、リポストした人の pubkey。候補の上に「○○がリポスト」を出す。
   export let repostedBy: string | null = null;
+  // リポストした時刻（UNIX 秒）。帯に添える。
+  export let repostedAt: number | null = null;
 
   $: requestProfile(note.pubkey);
   $: profile = $profiles.get(note.pubkey);
@@ -85,7 +87,7 @@
       <div class="repost-by">
         <!-- 右上に重ねる「リポストとして追加」（RepostPreview）の場所。入りきらないときは帯が下の行へ回る。 -->
         <span class="repost-action-space" aria-hidden="true"></span>
-        <RepostLabel pubkey={repostedBy} />
+        <RepostLabel pubkey={repostedBy} createdAt={repostedAt} />
       </div>
     {/if}
     <div class="post-header">
@@ -179,23 +181,27 @@
   }
 
   /* 右上に重ねる「リポストとして追加」（RepostPreview）と帯が重ならないよう、その場所を
-     float で空けておく。帯が横に入りきらないとき（狭い画面）は、帯がボタンの下の行へ回る。 */
+     空けておく。wrap-reverse なので、帯が横に入りきらないとき（狭い画面）は
+     ボタンの場所が上の行に残り、帯はその下の行へ回る。 */
   .repost-by {
-    display: flow-root;
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 4px;
     margin-bottom: 6px;
   }
 
   .repost-action-space {
-    float: right;
-    width: 138px;
+    order: 2;
+    margin-left: auto;
+    width: 134px;
     height: 26px;
   }
 
-  /* 帯は名前を数文字は見せられる幅より狭くならない（狭いなら下の行へ回る）。 */
+  /* 帯は名前と時刻を見せられる幅より狭くならない（狭いなら下の行へ回る）。 */
   .repost-by :global(.repost-label) {
-    min-width: 10.5em;
-    vertical-align: middle;
-    margin-top: 3px;
+    min-width: min(16em, 100%);
   }
 
   /* 枠線を外したので、選択中はレイアウトを動かさない outline で示す。 */

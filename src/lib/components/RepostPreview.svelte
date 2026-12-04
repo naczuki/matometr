@@ -42,6 +42,7 @@
     <NotePreview
       note={original}
       repostedBy={repost.pubkey}
+      repostedAt={repost.createdAt}
       selected={selectedIds.has(original.id)}
       onClick={(n) => onSelect(n, relay)}
       {matomePostPubkeys}
