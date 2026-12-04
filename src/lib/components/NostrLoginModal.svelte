@@ -148,6 +148,13 @@
 </div>
 
 <style>
+  /* nostr-login のモーダル（body 直下の <dialog> 内の nl-auth）が開いている間は隠す。
+     拡張機能ログインの待ち中に nostr-login が「Your profiles」などの短い画面を開くと、
+     このモーダルが下に残って下端からはみ出して見えるため。JS は使わず CSS だけで隠す。 */
+  :global(body:has(> dialog[open] > nl-auth)) .overlay {
+    display: none;
+  }
+
   .overlay {
     position: fixed;
     inset: 0;
