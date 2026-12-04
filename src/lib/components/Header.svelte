@@ -2,7 +2,7 @@
   import { menuKeys } from '$lib/actions/menuKeys';
   import { base } from '$app/paths';
   import { onMount, tick } from 'svelte';
-  import { currentUser, logout, reopenLoginModal, nostrLoginOpened } from '$lib/stores/auth';
+  import { currentUser, logout, reopenLoginModal } from '$lib/stores/auth';
   import type { StartScreens } from '@konemono/nostr-login/dist/types';
   import LoginModal from '$lib/components/LoginModal.svelte';
   import NostrLoginModal from '$lib/components/NostrLoginModal.svelte';
@@ -27,14 +27,6 @@
 
   // ログイン成功時に全モーダルを自動クローズ
   $: if ($currentUser) {
-    showLoginModal = false;
-    showNostrModal = false;
-  }
-
-  // nostr-login のモーダルが開いたら自作モーダルを閉じる。
-  // 拡張機能ボタンからのログイン中に nostr-login 側が「Your profiles」画面を開くと、
-  // 自作モーダルが下に残って下端からはみ出して見えていた。
-  $: if ($nostrLoginOpened) {
     showLoginModal = false;
     showNostrModal = false;
   }
