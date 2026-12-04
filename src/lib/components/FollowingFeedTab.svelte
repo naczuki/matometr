@@ -282,7 +282,8 @@
     onToggle(note.id, neventFor(note, relay ? [relay] : []));
   }
 
-  // リポストを選んだときは、元の投稿をまとめに入れる（ID 貼り付けでリポストを渡したときと同じ）。
+  // リポストの候補そのものを選んだときは、元の投稿をまとめに入れる（ID 貼り付けと同じ）。
+  // 「リポストで追加」を選んだときは handleClick でリポストのイベントを入れる。
   function handleRepostSelect(original: Note, relay: string): void {
     onToggle(original.id, neventFor(original, relay ? [relay] : []));
   }
@@ -303,6 +304,7 @@
         repost={note}
         {selectedIds}
         onSelect={handleRepostSelect}
+        onSelectRepost={handleClick}
         {matomePostPubkeys}
       />
     {:else}

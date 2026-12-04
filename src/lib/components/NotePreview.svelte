@@ -221,6 +221,9 @@
     display: flex;
     align-items: center;
     margin-bottom: 6px;
+    /* 右上に重ねる「リポストで追加」（RepostPreview）と名前が重ならないよう空けておく */
+    padding-right: 100px;
+    min-height: 20px;
     font-size: 12px;
     font-weight: 600;
     color: var(--repost);
