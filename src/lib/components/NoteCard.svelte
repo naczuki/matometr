@@ -6,7 +6,11 @@
   import { pushState, replaceState } from '$app/navigation';
   import { page } from '$app/stores';
   import type { Note } from '$lib/types';
-  import { fetchNoteWithHintFallback, fetchHasDeletion } from '$lib/services/NostrClient';
+  import {
+    fetchNoteWithHintFallback,
+    fetchHasDeletion,
+    fetchRepostedNote
+  } from '$lib/services/NostrClient';
   import { profiles, requestProfile } from '$lib/stores/profiles';
   import { formatAbsoluteTime } from '$lib/utils/time';
   import {
@@ -27,6 +31,7 @@
   import { fillOpenUrl, isNostrUri, type EventIds } from '$lib/utils/clientLinks';
   import QuotedNote from '$lib/components/QuotedNote.svelte';
   import Avatar from '$lib/components/Avatar.svelte';
+  import RepostLabel from '$lib/components/RepostLabel.svelte';
 
   export let nevent: string;
   export let num: number = 0;
@@ -46,6 +51,8 @@
   // 取得できなかった投稿に、作者本人の削除要求（kind:5）が見つかったか。
   let deleted = false;
   let fetchedFrom = '';
+  // 渡された nevent がリポストだったときの、リポストした人の pubkey。
+  let repostedBy: string | null = null;
 
   let menuOpen = false;
   let menuX = 0;
@@ -133,12 +140,11 @@
   }
 
   function handleFetchedNote(n: Note, relay: string): void {
-    const repost = resolveRepostTarget(n);
-    if (repost) {
-      repostSub = fetchNoteWithHintFallback(
-        repost.eventId,
-        repost.relay ? [repost.relay] : undefined
-      ).subscribe({
+    if (resolveRepostTarget(n)) {
+      // リポストは元の投稿を表示し、上に「○○がリポスト」を添える。
+      repostedBy = n.pubkey;
+      requestProfile(n.pubkey);
+      repostSub = fetchRepostedNote(n).subscribe({
         next: ({ note: original, relay: r }) => {
           if (destroyed) return;
           note = original;
@@ -417,6 +423,7 @@
   class="note-card"
   aria-label={total > 0 ? `投稿 ${num} / ${total}` : undefined}
   class:indented={indent}
+  class:is-repost={repostedBy}
   id={anchorId ? 'note-' + anchorId : undefined}
   bind:this={cardEl}
 >
@@ -434,6 +441,10 @@
         @{replyToName}
       </button>
     </div>
+  {/if}
+
+  {#if repostedBy}
+    <div class="repost-row"><RepostLabel pubkey={repostedBy} link size="md" /></div>
   {/if}
 
   {#if loadError}
@@ -826,6 +837,17 @@
 
   .reply-row {
     margin-bottom: 10px;
+  }
+
+  .repost-row {
+    display: flex;
+    min-width: 0;
+    margin-bottom: 10px;
+  }
+
+  /* リポストは左端に緑の線を引き、上の「○○がリポスト」の帯と合わせて普通の投稿と見分ける。 */
+  .note-card.is-repost {
+    border-left: 3px solid var(--repost);
   }
 
   /* リプライ先は囲みなしのテキスト表示（@名前）。タップで親へスクロール。 */

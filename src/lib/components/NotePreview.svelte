@@ -20,12 +20,15 @@
     contentWarningReason
   } from '$lib/utils/nostr';
   import Avatar from '$lib/components/Avatar.svelte';
+  import RepostLabel from '$lib/components/RepostLabel.svelte';
 
   export let note: Note;
   export let selected = false;
   export let onClick: (note: Note) => void;
   // まとめ内ポストの id -> pubkey。候補がまとめ内ポストへの返信なら名前バッジを出す。
   export let matomePostPubkeys: Map<string, string> = new Map();
+  // タイムラインのリポストなら、リポストした人の pubkey。候補の上に「○○がリポスト」を出す。
+  export let repostedBy: string | null = null;
 
   $: requestProfile(note.pubkey);
   $: profile = $profiles.get(note.pubkey);
@@ -69,9 +72,22 @@
   }
 </script>
 
-<button class="post" class:selected on:click={handleClick} type="button">
+<button
+  class="post"
+  class:selected
+  class:is-repost={repostedBy}
+  on:click={handleClick}
+  type="button"
+>
   <div class="check" aria-hidden="true">{selected ? '✓' : ''}</div>
   <div class="post-body">
+    {#if repostedBy}
+      <div class="repost-by">
+        <!-- 右上に重ねる「リポストとして追加」（RepostPreview）の場所。入りきらないときは帯が下の行へ回る。 -->
+        <span class="repost-action-space" aria-hidden="true"></span>
+        <RepostLabel pubkey={repostedBy} />
+      </div>
+    {/if}
     <div class="post-header">
       <Avatar pubkey={note.pubkey} {picture} name={author} size={26} />
       <span class="author">{author}</span>
@@ -155,6 +171,31 @@
     color: inherit;
     /* タップ（選択）できる面。 */
     box-shadow: var(--shadow-tappable);
+  }
+
+  /* リポストは左端に緑の線を引き、上の「○○がリポスト」の帯と合わせて普通の投稿と見分ける。 */
+  .post.is-repost {
+    border-left: 3px solid var(--repost);
+  }
+
+  /* 右上に重ねる「リポストとして追加」（RepostPreview）と帯が重ならないよう、その場所を
+     float で空けておく。帯が横に入りきらないとき（狭い画面）は、帯がボタンの下の行へ回る。 */
+  .repost-by {
+    display: flow-root;
+    margin-bottom: 6px;
+  }
+
+  .repost-action-space {
+    float: right;
+    width: 138px;
+    height: 26px;
+  }
+
+  /* 帯は名前を数文字は見せられる幅より狭くならない（狭いなら下の行へ回る）。 */
+  .repost-by :global(.repost-label) {
+    min-width: 10.5em;
+    vertical-align: middle;
+    margin-top: 3px;
   }
 
   /* 枠線を外したので、選択中はレイアウトを動かさない outline で示す。 */

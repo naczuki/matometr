@@ -12,7 +12,13 @@
   import NotePreview from '$lib/components/NotePreview.svelte';
   import FeedList from '$lib/components/FeedList.svelte';
   import { collectObservable } from '$lib/utils/rxCollect';
-  import { neventFor, isEmbeddableNote } from '$lib/utils/nostr';
+  import RepostPreview from '$lib/components/RepostPreview.svelte';
+  import {
+    neventFor,
+    isEmbeddableNote,
+    isEmbeddableRepost,
+    resolveRepostTarget
+  } from '$lib/utils/nostr';
 
   export let selectedIds: Set<string>;
   export let onToggle: (eventId: string, nevent: string) => void;
@@ -27,7 +33,12 @@
   let reachedEnd = false;
   let subs: Subscription[] = [];
 
-  // 候補として表示する投稿（収録条件を満たすもののみ）。
+  // 候補にする投稿か。収録できる投稿と、そのリポスト（元の投稿は表示時に解決する）。
+  function isCandidate(note: Note): boolean {
+    return isEmbeddableNote(note) || isEmbeddableRepost(note);
+  }
+
+  // 候補として表示する投稿（収録条件を満たすもの・そのリポスト）。
   const noteById = new Map<string, Note>();
   // ページング判定用に、条件外も含めて受信済みの id を覚えておく。
   const seenIds = new Set<string>();
@@ -107,7 +118,7 @@
         next: ({ note, relay: from }) => {
           if (!seenIds.has(note.id)) newCount++;
           seenIds.add(note.id);
-          if (isEmbeddableNote(note)) noteById.set(note.id, note);
+          if (isCandidate(note)) noteById.set(note.id, note);
           if (!relayById.has(note.id)) relayById.set(note.id, from);
           events.push(note);
         },
@@ -143,7 +154,7 @@
         }).subscribe({
           next: ({ note, relay: from }) => {
             seenIds.add(note.id);
-            if (isEmbeddableNote(note)) noteById.set(note.id, note);
+            if (isCandidate(note)) noteById.set(note.id, note);
             if (!relayById.has(note.id)) relayById.set(note.id, from);
             const normalized = normalizeRelay(from);
             if (!byRelay.has(normalized)) byRelay.set(normalized, []);
@@ -270,6 +281,12 @@
     const relay = relayById.get(note.id);
     onToggle(note.id, neventFor(note, relay ? [relay] : []));
   }
+
+  // リポストの候補そのものを選んだときは、元の投稿をまとめに入れる（ID 貼り付けと同じ）。
+  // 「リポストとして追加」を選んだときは handleClick でリポストのイベントを入れる。
+  function handleRepostSelect(original: Note, relay: string): void {
+    onToggle(original.id, neventFor(original, relay ? [relay] : []));
+  }
 </script>
 
 <FeedList
@@ -282,11 +299,21 @@
   onLoadMore={loadMore}
 >
   {#each notes as note (note.id)}
-    <NotePreview
-      {note}
-      selected={selectedIds.has(note.id)}
-      onClick={handleClick}
-      {matomePostPubkeys}
-    />
+    {#if resolveRepostTarget(note)}
+      <RepostPreview
+        repost={note}
+        {selectedIds}
+        onSelect={handleRepostSelect}
+        onSelectRepost={handleClick}
+        {matomePostPubkeys}
+      />
+    {:else}
+      <NotePreview
+        {note}
+        selected={selectedIds.has(note.id)}
+        onClick={handleClick}
+        {matomePostPubkeys}
+      />
+    {/if}
   {/each}
 </FeedList>

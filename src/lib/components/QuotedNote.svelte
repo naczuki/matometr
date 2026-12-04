@@ -3,7 +3,7 @@
   import { nip19 } from 'nostr-tools';
   import { base } from '$app/paths';
   import type { Note } from '$lib/types';
-  import { fetchNoteWithHintFallback } from '$lib/services/NostrClient';
+  import { fetchNoteWithHintFallback, fetchRepostedNote } from '$lib/services/NostrClient';
   import { profiles, requestProfile } from '$lib/stores/profiles';
   import {
     parseNostrRefs,
@@ -20,6 +20,7 @@
   } from '$lib/utils/nostr';
   import { timeAgo } from '$lib/utils/time';
   import Avatar from '$lib/components/Avatar.svelte';
+  import RepostLabel from '$lib/components/RepostLabel.svelte';
 
   export let eventId: string;
   /** リレーヒント（nevent から）。既定リレーに無ければここに問い合わせる。 */
@@ -33,18 +34,18 @@
 
   let repostSub: { unsubscribe(): void } | null = null;
   let resolvingRepost = false;
+  // 引用先がリポストだったときの、リポストした人の pubkey。
+  let repostedBy: string | null = null;
 
   // 既定リレー → リレーヒントの順に探す（段ごとに上限時間があり必ず complete する）。
   onMount(() => {
     const sub = fetchNoteWithHintFallback(eventId, relays).subscribe({
       next: ({ note: n }) => {
-        const repost = resolveRepostTarget(n);
-        if (repost) {
+        if (resolveRepostTarget(n)) {
           resolvingRepost = true;
-          repostSub = fetchNoteWithHintFallback(
-            repost.eventId,
-            repost.relay ? [repost.relay] : undefined
-          ).subscribe({
+          repostedBy = n.pubkey;
+          requestProfile(n.pubkey);
+          repostSub = fetchRepostedNote(n).subscribe({
             next: ({ note: original }) => {
               note = original;
               requestProfile(original.pubkey);
@@ -137,6 +138,9 @@
   {:else if !note}
     <span class="quoted-state">取得中…</span>
   {:else}
+    {#if repostedBy}
+      <div class="quoted-repost"><RepostLabel pubkey={repostedBy} /></div>
+    {/if}
     <div class="quoted-header">
       <Avatar pubkey={note.pubkey} {picture} name={authorName} size={20} />
       <span class="quoted-name">{authorName}</span>
@@ -252,6 +256,12 @@
 </div>
 
 <style>
+  .quoted-repost {
+    display: flex;
+    min-width: 0;
+    margin-bottom: 8px;
+  }
+
   /* 引用は他人の投稿を持ち込んだ異物で、カードの中に入れ子になる。
      入れ子だと影が重なって濁るためシャドウは使わず、角丸と暖色の枠線で区別する。
      周囲が 2px なので、ここだけ角丸を残すのは意図的（統一しないこと）。 */
