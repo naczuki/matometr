@@ -174,10 +174,14 @@
     border-left: 3px solid var(--repost);
   }
 
+  /* 右上に重ねる「リポストで追加」（RepostPreview）と帯が重ならないよう空けておく。 */
   .repost-by {
     display: flex;
+    align-items: center;
     min-width: 0;
-    margin-bottom: 8px;
+    min-height: 26px;
+    margin-bottom: 6px;
+    padding-right: 100px;
   }
 
   /* 枠線を外したので、選択中はレイアウトを動かさない outline で示す。 */
