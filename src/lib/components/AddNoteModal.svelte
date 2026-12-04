@@ -7,6 +7,8 @@
     eventIdFromNevent,
     resolveRepostTarget,
     isEmbeddableNote,
+    isEmbeddableRepost,
+    embeddedRepostedNote,
     neventFor,
     relaysFromNevent
   } from '$lib/utils/nostr';
@@ -122,34 +124,41 @@
     pasteLoading = true;
     try {
       // 種別を確認できない投稿は収録条件を満たすか分からないため追加しない。
-      let fetched = await fetchNoteOnce(parsed.eventId, parsed.relays, parsed.author);
+      const fetched = await fetchNoteOnce(parsed.eventId, parsed.relays, parsed.author);
       if (!fetched) {
         pasteError = '投稿を取得できませんでした';
         return;
       }
-      let note = fetched.note;
-      let entry: Pending = { eventId: parsed.eventId, nevent: neventFor(note, [fetched.relay]) };
+      const note = fetched.note;
+      const entry: Pending = { eventId: parsed.eventId, nevent: neventFor(note, [fetched.relay]) };
 
+      // リポストはリポストのまま入れる（まとめでは「○○がリポスト」付きで表示される）。
+      // 元の投稿がまとめに収録できる種類かだけ確かめる。content の署名付き JSON を優先し、
+      // 無ければ e タグの id で取得する。
       const repost = resolveRepostTarget(note);
       if (repost) {
-        if (selectedIds.has(repost.eventId)) {
-          pasteError = '同じ投稿は既に追加されています';
+        if (!isEmbeddableRepost(note)) {
+          pasteError = 'この種類のイベントはまとめに追加できません';
           return;
         }
-        fetched = await fetchNoteOnce(
-          repost.eventId,
-          repost.relay ? [repost.relay] : undefined,
-          repost.author
-        );
-        if (!fetched) {
+        const original =
+          embeddedRepostedNote(note) ??
+          (
+            await fetchNoteOnce(
+              repost.eventId,
+              repost.relay ? [repost.relay] : undefined,
+              repost.author
+            )
+          )?.note;
+        if (!original) {
           pasteError = 'リポスト元の投稿を取得できませんでした';
           return;
         }
-        note = fetched.note;
-        entry = { eventId: repost.eventId, nevent: neventFor(note, [fetched.relay]) };
-      }
-
-      if (!isEmbeddableNote(note)) {
+        if (!isEmbeddableNote(original)) {
+          pasteError = 'この種類のイベントはまとめに追加できません';
+          return;
+        }
+      } else if (!isEmbeddableNote(note)) {
         pasteError = 'この種類のイベントはまとめに追加できません';
         return;
       }
