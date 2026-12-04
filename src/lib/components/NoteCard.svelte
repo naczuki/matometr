@@ -53,6 +53,7 @@
   let fetchedFrom = '';
   // 渡された nevent がリポストだったときの、リポストした人の pubkey。
   let repostedBy: string | null = null;
+  let repostedAt: number | null = null;
 
   let menuOpen = false;
   let menuX = 0;
@@ -143,6 +144,7 @@
     if (resolveRepostTarget(n)) {
       // リポストは元の投稿を表示し、上に「○○がリポスト」を添える。
       repostedBy = n.pubkey;
+      repostedAt = n.createdAt;
       requestProfile(n.pubkey);
       repostSub = fetchRepostedNote(n).subscribe({
         next: ({ note: original, relay: r }) => {
@@ -444,7 +446,9 @@
   {/if}
 
   {#if repostedBy}
-    <div class="repost-row"><RepostLabel pubkey={repostedBy} link size="md" /></div>
+    <div class="repost-row">
+      <RepostLabel pubkey={repostedBy} createdAt={repostedAt} link size="md" />
+    </div>
   {/if}
 
   {#if loadError}

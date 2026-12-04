@@ -36,6 +36,7 @@
   let resolvingRepost = false;
   // 引用先がリポストだったときの、リポストした人の pubkey。
   let repostedBy: string | null = null;
+  let repostedAt: number | null = null;
 
   // 既定リレー → リレーヒントの順に探す（段ごとに上限時間があり必ず complete する）。
   onMount(() => {
@@ -44,6 +45,7 @@
         if (resolveRepostTarget(n)) {
           resolvingRepost = true;
           repostedBy = n.pubkey;
+          repostedAt = n.createdAt;
           requestProfile(n.pubkey);
           repostSub = fetchRepostedNote(n).subscribe({
             next: ({ note: original }) => {
@@ -139,7 +141,7 @@
     <span class="quoted-state">取得中…</span>
   {:else}
     {#if repostedBy}
-      <div class="quoted-repost"><RepostLabel pubkey={repostedBy} /></div>
+      <div class="quoted-repost"><RepostLabel pubkey={repostedBy} createdAt={repostedAt} /></div>
     {/if}
     <div class="quoted-header">
       <Avatar pubkey={note.pubkey} {picture} name={authorName} size={20} />
