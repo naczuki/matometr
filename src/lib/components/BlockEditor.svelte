@@ -10,7 +10,7 @@
     relaysFromNevent,
     authorFromNevent,
     resolveReplyParentId,
-    resolveRepostTarget,
+    isEmbeddableRepost,
     isEmbeddableNote,
     shortNpubFromPubkey,
     neventFor
@@ -406,7 +406,7 @@
       const stillPasted = (b: EditorBlock): boolean =>
         b.id === id && b.type === 'nevent' && b.nevent === nevent;
       if (!blocks.some(stillPasted)) return;
-      if (!isEmbeddableNote(note) && !resolveRepostTarget(note)) {
+      if (!isEmbeddableNote(note) && !isEmbeddableRepost(note)) {
         blocks = blocks.map((b) => (stillPasted(b) ? { ...b, nevent: '' } : b));
         setPasteError(id, 'この種類のイベントはまとめに追加できません');
         return;
