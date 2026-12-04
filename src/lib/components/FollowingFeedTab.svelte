@@ -283,7 +283,7 @@
   }
 
   // リポストの候補そのものを選んだときは、元の投稿をまとめに入れる（ID 貼り付けと同じ）。
-  // 「リポストで追加」を選んだときは handleClick でリポストのイベントを入れる。
+  // 「リポストとして追加」を選んだときは handleClick でリポストのイベントを入れる。
   function handleRepostSelect(original: Note, relay: string): void {
     onToggle(original.id, neventFor(original, relay ? [relay] : []));
   }

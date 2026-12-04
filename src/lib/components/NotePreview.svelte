@@ -82,7 +82,11 @@
   <div class="check" aria-hidden="true">{selected ? '✓' : ''}</div>
   <div class="post-body">
     {#if repostedBy}
-      <div class="repost-by"><RepostLabel pubkey={repostedBy} /></div>
+      <div class="repost-by">
+        <!-- 右上に重ねる「リポストとして追加」（RepostPreview）の場所。入りきらないときは帯が下の行へ回る。 -->
+        <span class="repost-action-space" aria-hidden="true"></span>
+        <RepostLabel pubkey={repostedBy} />
+      </div>
     {/if}
     <div class="post-header">
       <Avatar pubkey={note.pubkey} {picture} name={author} size={26} />
@@ -174,14 +178,24 @@
     border-left: 3px solid var(--repost);
   }
 
-  /* 右上に重ねる「リポストで追加」（RepostPreview）と帯が重ならないよう空けておく。 */
+  /* 右上に重ねる「リポストとして追加」（RepostPreview）と帯が重ならないよう、その場所を
+     float で空けておく。帯が横に入りきらないとき（狭い画面）は、帯がボタンの下の行へ回る。 */
   .repost-by {
-    display: flex;
-    align-items: center;
-    min-width: 0;
-    min-height: 26px;
+    display: flow-root;
     margin-bottom: 6px;
-    padding-right: 100px;
+  }
+
+  .repost-action-space {
+    float: right;
+    width: 138px;
+    height: 26px;
+  }
+
+  /* 帯は名前を数文字は見せられる幅より狭くならない（狭いなら下の行へ回る）。 */
+  .repost-by :global(.repost-label) {
+    min-width: 10.5em;
+    vertical-align: middle;
+    margin-top: 3px;
   }
 
   /* 枠線を外したので、選択中はレイアウトを動かさない outline で示す。 */

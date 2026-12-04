@@ -9,7 +9,7 @@
   /**
    * タイムラインのリポスト（kind:6 / kind:16）1 件。元の投稿を解決して、
    * 「○○がリポスト」を添えた候補として出す。
-   * 候補そのものを選ぶと元の投稿が、右上の「リポストで追加」を選ぶとリポストのイベントが
+   * 候補そのものを選ぶと元の投稿が、右上の「リポストとして追加」を選ぶとリポストのイベントが
    * まとめに入る（まとめでは「○○がリポスト」付きで表示される）。
    * 元の投稿が取得できない・まとめに収録できない種類なら何も出さない。
    */
@@ -52,9 +52,9 @@
       class="repost-add"
       class:on={repostSelected}
       aria-pressed={repostSelected}
-      aria-label="{reposterName}のリポストで追加"
+      aria-label="{reposterName}のリポストとして追加"
       on:click={() => onSelectRepost(repost)}
-      >{#if repostSelected}<span aria-hidden="true">✓</span>{/if}リポストで追加</button
+      >{#if repostSelected}<span aria-hidden="true">✓</span>{/if}リポストとして追加</button
     >
   </div>
 {/if}
@@ -83,6 +83,9 @@
     display: inline-flex;
     align-items: center;
     gap: 3px;
+    /* 選択中（✓ 付き）でも幅が変わらないよう固定し、NotePreview の .repost-action-space と合わせる */
+    width: 134px;
+    justify-content: center;
   }
 
   .repost-add:hover {
