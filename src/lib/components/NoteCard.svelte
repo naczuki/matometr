@@ -6,7 +6,11 @@
   import { pushState, replaceState } from '$app/navigation';
   import { page } from '$app/stores';
   import type { Note } from '$lib/types';
-  import { fetchNoteWithHintFallback, fetchHasDeletion } from '$lib/services/NostrClient';
+  import {
+    fetchNoteWithHintFallback,
+    fetchHasDeletion,
+    fetchRepostedNote
+  } from '$lib/services/NostrClient';
   import { profiles, requestProfile } from '$lib/stores/profiles';
   import { formatAbsoluteTime } from '$lib/utils/time';
   import {
@@ -46,6 +50,8 @@
   // 取得できなかった投稿に、作者本人の削除要求（kind:5）が見つかったか。
   let deleted = false;
   let fetchedFrom = '';
+  // 渡された nevent がリポストだったときの、リポストした人の pubkey。
+  let repostedBy: string | null = null;
 
   let menuOpen = false;
   let menuX = 0;
@@ -133,12 +139,11 @@
   }
 
   function handleFetchedNote(n: Note, relay: string): void {
-    const repost = resolveRepostTarget(n);
-    if (repost) {
-      repostSub = fetchNoteWithHintFallback(
-        repost.eventId,
-        repost.relay ? [repost.relay] : undefined
-      ).subscribe({
+    if (resolveRepostTarget(n)) {
+      // リポストは元の投稿を表示し、上に「○○がリポスト」を添える。
+      repostedBy = n.pubkey;
+      requestProfile(n.pubkey);
+      repostSub = fetchRepostedNote(n).subscribe({
         next: ({ note: original, relay: r }) => {
           if (destroyed) return;
           note = original;
@@ -230,6 +235,11 @@
       io?.disconnect();
     };
   });
+
+  $: repostedByProfile = repostedBy ? $profiles.get(repostedBy) : undefined;
+  $: repostedByName = repostedBy
+    ? (repostedByProfile?.displayName ?? repostedByProfile?.name ?? shortNpubFromPubkey(repostedBy))
+    : '';
 
   $: profile = note ? $profiles.get(note.pubkey) : undefined;
   $: authorName = profile?.displayName ?? profile?.name ?? shortNpubFromPubkey(note?.pubkey ?? '');
@@ -433,6 +443,29 @@
       >
         @{replyToName}
       </button>
+    </div>
+  {/if}
+
+  {#if repostedBy}
+    <div class="repost-row">
+      <svg
+        class="repost-icon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <polyline points="17 1 21 5 17 9" />
+        <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+        <polyline points="7 23 3 19 7 15" />
+        <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+      </svg>
+      <a class="repost-link" href="{base}/{nip19.npubEncode(repostedBy)}"
+        >{truncateName(repostedByName)}</a
+      ><span class="repost-text">がリポスト</span>
     </div>
   {/if}
 
@@ -826,6 +859,43 @@
 
   .reply-row {
     margin-bottom: 10px;
+  }
+
+  /* 「○○がリポスト」。色だけに頼らないよう、アイコンと文字で示す。
+     --repost は白地 5.02:1・ダーク 4.5:1 以上で、文字にも使える。 */
+  .repost-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--repost);
+    font-family: var(--font-ui);
+    min-width: 0;
+  }
+
+  .repost-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    margin-right: 6px;
+  }
+
+  .repost-link {
+    color: inherit;
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .repost-link:hover {
+    text-decoration: underline;
+  }
+
+  .repost-text {
+    flex-shrink: 0;
   }
 
   /* リプライ先は囲みなしのテキスト表示（@名前）。タップで親へスクロール。 */

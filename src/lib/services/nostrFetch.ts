@@ -1,5 +1,5 @@
 import { createRxOneshotReq, uniq } from 'rx-nostr';
-import { EMPTY, merge, concat, defer, timer, Observable, forkJoin, Subscription } from 'rxjs';
+import { EMPTY, merge, concat, defer, of, timer, Observable, forkJoin, Subscription } from 'rxjs';
 import {
   map,
   filter,
@@ -17,6 +17,7 @@ import { DEFAULT_RELAYS, SEARCH_RELAYS } from '$lib/stores/relays';
 import { Matome } from '$lib/entities/Matome';
 import type { UserProfile, Note } from '$lib/types';
 import { toNote, withRelays, HEX_64, getClient } from './nostrCore';
+import { resolveRepostTarget, embeddedRepostedNote } from '$lib/utils/nostr';
 
 export function fetchMatomeListWithRelay(
   limit = 30,
@@ -107,6 +108,20 @@ export function fetchNoteWithHintFallback(
     take(1),
     map(({ event, from }) => ({ note: toNote(event), relay: from }))
   );
+}
+
+/**
+ * リポスト（kind:6 / kind:16）の元の投稿。content に署名付きの元投稿があればそれを使い
+ * （リレーに問い合わせない）、無ければ e タグの id を既定リレー → リレーヒントの順に探す。
+ * relay は元投稿を受け取ったリレー（content から読んだときは e タグのリレーヒント、無ければ空）。
+ * 見つからなければ何も流さず complete する。
+ */
+export function fetchRepostedNote(repost: Note): Observable<{ note: Note; relay: string }> {
+  const target = resolveRepostTarget(repost);
+  if (!target) return EMPTY;
+  const embedded = embeddedRepostedNote(repost);
+  if (embedded) return of({ note: embedded, relay: target.relay });
+  return fetchNoteWithHintFallback(target.eventId, target.relay ? [target.relay] : undefined);
 }
 
 /**
@@ -273,9 +288,10 @@ export function fetchNotesFromAuthorsWithRelay(
   const { until, limit = 30, relays } = options;
   // kind:1 への返信を kind:1111 で出すクライアントがあるため併せて取得する。
   // kind:1 起点かどうかは取得後に呼び出し側で判定する（isEmbeddableNote）。
-  const f = until
-    ? { kinds: [1, 1111], authors, limit, until }
-    : { kinds: [1, 1111], authors, limit };
+  // リポスト（kind:6 / kind:16、NIP-18）もタイムラインに出すので併せて取得する
+  // （収録できる投稿のリポストかは isEmbeddableRepost で判定）。
+  const kinds = [1, 1111, 6, 16];
+  const f = until ? { kinds, authors, limit, until } : { kinds, authors, limit };
   const rxReq = createRxOneshotReq({ filters: f });
   const useOpts =
     relays && relays.length > 0 ? { on: { relays, defaultReadRelays: false } } : undefined;

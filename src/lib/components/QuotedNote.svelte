@@ -3,7 +3,7 @@
   import { nip19 } from 'nostr-tools';
   import { base } from '$app/paths';
   import type { Note } from '$lib/types';
-  import { fetchNoteWithHintFallback } from '$lib/services/NostrClient';
+  import { fetchNoteWithHintFallback, fetchRepostedNote } from '$lib/services/NostrClient';
   import { profiles, requestProfile } from '$lib/stores/profiles';
   import {
     parseNostrRefs,
@@ -33,18 +33,18 @@
 
   let repostSub: { unsubscribe(): void } | null = null;
   let resolvingRepost = false;
+  // 引用先がリポストだったときの、リポストした人の pubkey。
+  let repostedBy: string | null = null;
 
   // 既定リレー → リレーヒントの順に探す（段ごとに上限時間があり必ず complete する）。
   onMount(() => {
     const sub = fetchNoteWithHintFallback(eventId, relays).subscribe({
       next: ({ note: n }) => {
-        const repost = resolveRepostTarget(n);
-        if (repost) {
+        if (resolveRepostTarget(n)) {
           resolvingRepost = true;
-          repostSub = fetchNoteWithHintFallback(
-            repost.eventId,
-            repost.relay ? [repost.relay] : undefined
-          ).subscribe({
+          repostedBy = n.pubkey;
+          requestProfile(n.pubkey);
+          repostSub = fetchRepostedNote(n).subscribe({
             next: ({ note: original }) => {
               note = original;
               requestProfile(original.pubkey);
@@ -77,6 +77,11 @@
       repostSub?.unsubscribe();
     };
   });
+
+  $: repostedByProfile = repostedBy ? $profiles.get(repostedBy) : undefined;
+  $: repostedByName = repostedBy
+    ? (repostedByProfile?.displayName ?? repostedByProfile?.name ?? shortNpubFromPubkey(repostedBy))
+    : '';
 
   $: profile = note ? $profiles.get(note.pubkey) : undefined;
   $: authorName = profile?.displayName ?? profile?.name ?? shortNpubFromPubkey(note?.pubkey ?? '');
@@ -137,6 +142,28 @@
   {:else if !note}
     <span class="quoted-state">取得中…</span>
   {:else}
+    {#if repostedBy}
+      <div class="quoted-repost">
+        <svg
+          class="quoted-repost-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="17 1 21 5 17 9" />
+          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+          <polyline points="7 23 3 19 7 15" />
+          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+        </svg>
+        <span class="quoted-repost-name">{truncateName(repostedByName)}</span><span
+          class="quoted-repost-text">がリポスト</span
+        >
+      </div>
+    {/if}
     <div class="quoted-header">
       <Avatar pubkey={note.pubkey} {picture} name={authorName} size={20} />
       <span class="quoted-name">{authorName}</span>
@@ -252,6 +279,36 @@
 </div>
 
 <style>
+  /* 「○○がリポスト」。アイコンと文字で示し、色（--repost、白地 5.02:1）だけに頼らない。 */
+  .quoted-repost {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--repost);
+    font-family: var(--font-ui);
+    min-width: 0;
+  }
+
+  .quoted-repost-icon {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    margin-right: 5px;
+  }
+
+  .quoted-repost-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .quoted-repost-text {
+    flex-shrink: 0;
+  }
+
   /* 引用は他人の投稿を持ち込んだ異物で、カードの中に入れ子になる。
      入れ子だと影が重なって濁るためシャドウは使わず、角丸と暖色の枠線で区別する。
      周囲が 2px なので、ここだけ角丸を残すのは意図的（統一しないこと）。 */

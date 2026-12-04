@@ -26,8 +26,15 @@
   export let onClick: (note: Note) => void;
   // まとめ内ポストの id -> pubkey。候補がまとめ内ポストへの返信なら名前バッジを出す。
   export let matomePostPubkeys: Map<string, string> = new Map();
+  // タイムラインのリポストなら、リポストした人の pubkey。候補の上に「○○がリポスト」を出す。
+  export let repostedBy: string | null = null;
 
   $: requestProfile(note.pubkey);
+  $: if (repostedBy) requestProfile(repostedBy);
+  $: repostedByProfile = repostedBy ? $profiles.get(repostedBy) : undefined;
+  $: repostedByName = repostedBy
+    ? (repostedByProfile?.displayName ?? repostedByProfile?.name ?? shortNpubFromPubkey(repostedBy))
+    : '';
   $: profile = $profiles.get(note.pubkey);
   $: picture = profile?.picture ?? null;
   $: author = profile?.displayName ?? profile?.name ?? shortNpubFromPubkey(note.pubkey);
@@ -72,6 +79,26 @@
 <button class="post" class:selected on:click={handleClick} type="button">
   <div class="check" aria-hidden="true">{selected ? '✓' : ''}</div>
   <div class="post-body">
+    {#if repostedBy}
+      <div class="repost-by">
+        <svg
+          class="repost-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="17 1 21 5 17 9" />
+          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
+          <polyline points="7 23 3 19 7 15" />
+          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
+        </svg>
+        <span class="repost-name">{repostedByName}</span><span class="repost-text">がリポスト</span>
+      </div>
+    {/if}
     <div class="post-header">
       <Avatar pubkey={note.pubkey} {picture} name={author} size={26} />
       <span class="author">{author}</span>
@@ -187,6 +214,36 @@
   .post-body {
     flex: 1;
     min-width: 0;
+  }
+
+  /* 「○○がリポスト」。アイコンと文字で示し、色（--repost、白地 5.02:1）だけに頼らない。 */
+  .repost-by {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--repost);
+    font-family: var(--font-ui);
+    min-width: 0;
+  }
+
+  .repost-icon {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+    margin-right: 5px;
+  }
+
+  .repost-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .repost-text {
+    flex-shrink: 0;
   }
 
   .post-header {

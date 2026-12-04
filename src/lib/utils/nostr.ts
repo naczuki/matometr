@@ -1,4 +1,5 @@
 import { nip19 } from 'nostr-tools';
+import { getRepostedEvent } from 'nostr-tools/nip18';
 import { DEFAULT_RELAYS_JP } from '$lib/stores/relays';
 import type { Note } from '$lib/types';
 
@@ -21,6 +22,48 @@ export function resolveRepostTarget(
   }
   if (!targetId) return null;
   return { eventId: targetId, relay, author };
+}
+
+/**
+ * リポスト（kind:6 / kind:16）の content に入っている元の投稿（NIP-18）。
+ * JSON として読めて、id が e タグと一致し、署名が正しいときだけ返す。
+ * content が空・壊れている・改ざんされている場合は null（e タグからリレーで取得する）。
+ */
+export function embeddedRepostedNote(repost: Note): Note | null {
+  if (repost.kind !== 6 && repost.kind !== 16) return null;
+  try {
+    const ev = getRepostedEvent({
+      id: repost.id,
+      pubkey: repost.pubkey,
+      created_at: repost.createdAt,
+      kind: repost.kind,
+      tags: repost.tags,
+      content: repost.content,
+      sig: ''
+    });
+    if (!ev || !Array.isArray(ev.tags) || typeof ev.content !== 'string') return null;
+    return {
+      id: ev.id,
+      pubkey: ev.pubkey,
+      content: ev.content,
+      createdAt: ev.created_at,
+      tags: ev.tags,
+      kind: ev.kind
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * タイムラインに出すリポストか。まとめに収録できる投稿（kind:1 と kind:1 起点の kind:1111）の
+ * リポストに限る。kind:16 は `k` タグで元の種類が分かるときはそれで絞る（無ければ取得後に判定）。
+ */
+export function isEmbeddableRepost(note: Note): boolean {
+  if (!resolveRepostTarget(note)) return false;
+  if (note.kind === 6) return true;
+  const k = note.tags.find((t) => t[0] === 'k')?.[1];
+  return k === undefined || k === '1' || k === '1111';
 }
 
 /**

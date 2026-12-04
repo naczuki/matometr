@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { nip19 } from 'nostr-tools';
+import { nip19, finalizeEvent, generateSecretKey, getPublicKey } from 'nostr-tools';
 import {
   resolveReplyParentId,
   resolveRepostTarget,
@@ -7,7 +7,9 @@ import {
   isEmbeddableNote,
   relaysFromNevent,
   authorFromNevent,
-  contentWarningReason
+  contentWarningReason,
+  embeddedRepostedNote,
+  isEmbeddableRepost
 } from './nostr';
 import type { Note } from '$lib/types';
 
@@ -222,5 +224,109 @@ describe('contentWarningReason：閲覧注意（content-warning タグ）', () =
   it('タグはあるが理由が無ければ空文字（閲覧注意ではある）', () => {
     expect(contentWarningReason([['content-warning']])).toBe('');
     expect(contentWarningReason([['content-warning', '']])).toBe('');
+  });
+});
+
+describe('embeddedRepostedNote', () => {
+  const sk = generateSecretKey();
+  const original = finalizeEvent(
+    { kind: 1, created_at: 1700000000, tags: [], content: 'hello' },
+    sk
+  );
+  const repostOf = (content: string, kind = 6, id = original.id): Note =>
+    note({
+      kind,
+      content,
+      tags: [
+        ['e', id, 'wss://relay.example'],
+        ['p', getPublicKey(sk)]
+      ]
+    });
+
+  it('returns the signed original from content', () => {
+    const got = embeddedRepostedNote(repostOf(JSON.stringify(original)));
+    expect(got).toMatchObject({
+      id: original.id,
+      pubkey: original.pubkey,
+      content: 'hello',
+      createdAt: 1700000000,
+      kind: 1
+    });
+  });
+
+  it('also reads kind:16', () => {
+    expect(embeddedRepostedNote(repostOf(JSON.stringify(original), 16))?.id).toBe(original.id);
+  });
+
+  it('returns null for empty or broken content', () => {
+    expect(embeddedRepostedNote(repostOf(''))).toBeNull();
+    expect(embeddedRepostedNote(repostOf('{not json'))).toBeNull();
+  });
+
+  it('returns null when the content was tampered with', () => {
+    const forged = { ...original, content: 'forged' };
+    expect(embeddedRepostedNote(repostOf(JSON.stringify(forged)))).toBeNull();
+  });
+
+  it('returns null when the id does not match the e tag', () => {
+    expect(embeddedRepostedNote(repostOf(JSON.stringify(original), 6, ID_A))).toBeNull();
+  });
+
+  it('returns null for non-repost kinds', () => {
+    expect(embeddedRepostedNote(note({ kind: 1, content: JSON.stringify(original) }))).toBeNull();
+  });
+});
+
+describe('isEmbeddableRepost', () => {
+  it('accepts kind:6 with an e tag', () => {
+    expect(isEmbeddableRepost(note({ kind: 6, tags: [['e', ID_A]] }))).toBe(true);
+  });
+
+  it('rejects reposts without a valid e tag', () => {
+    expect(isEmbeddableRepost(note({ kind: 6, tags: [] }))).toBe(false);
+  });
+
+  it('accepts kind:16 of kind:1 / 1111 or without k tag', () => {
+    expect(
+      isEmbeddableRepost(
+        note({
+          kind: 16,
+          tags: [
+            ['e', ID_A],
+            ['k', '1']
+          ]
+        })
+      )
+    ).toBe(true);
+    expect(
+      isEmbeddableRepost(
+        note({
+          kind: 16,
+          tags: [
+            ['e', ID_A],
+            ['k', '1111']
+          ]
+        })
+      )
+    ).toBe(true);
+    expect(isEmbeddableRepost(note({ kind: 16, tags: [['e', ID_A]] }))).toBe(true);
+  });
+
+  it('rejects kind:16 of other kinds', () => {
+    expect(
+      isEmbeddableRepost(
+        note({
+          kind: 16,
+          tags: [
+            ['e', ID_A],
+            ['k', '30023']
+          ]
+        })
+      )
+    ).toBe(false);
+  });
+
+  it('rejects non-repost kinds', () => {
+    expect(isEmbeddableRepost(note({ kind: 1, tags: [['e', ID_A]] }))).toBe(false);
   });
 });
