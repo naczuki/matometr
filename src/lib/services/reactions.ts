@@ -2,6 +2,7 @@ import { createRxOneshotReq } from 'rx-nostr';
 import type { Subscription } from 'rxjs';
 import type { Note } from '$lib/types';
 import { toNote, getClient } from './nostrCore';
+import { nextPageCursor } from './paging';
 
 /**
  * リアクション(kind:7)・リポスト(kind:6/16) の共有取得マネージャ。
@@ -128,26 +129,12 @@ function startPage(entry: Entry): void {
       complete: () => {
         entry.loading = false;
         entry.pageSub = null;
-        // フルページ（=PAGE_LIMIT 到達）を返したリレーはまだ続きがある。その最古値のうち
-        // 最も新しいもの（watermark）までしか until を進めない。これより古くへ飛ばすと
-        // フルページを返したリレーの中間分を取りこぼす（単一カーソル問題）。
-        let watermark = -Infinity;
-        let anyActive = false;
-        for (const [r, c] of relayCount) {
-          if (c >= PAGE_LIMIT) {
-            anyActive = true;
-            const m = relayMin.get(r)!;
-            if (m > watermark) watermark = m;
-          }
-        }
-        if (!anyActive) {
+        // フルページを返したリレーの watermark までしか until を進めない（paging.ts 参照）。
+        const nextCursor = nextPageCursor(relayCount, relayMin, PAGE_LIMIT, until);
+        if (nextCursor === null) {
           // どのリレーもフルページ未満＝全リレー取り切り。
           entry.complete = true;
         } else {
-          let nextCursor = watermark;
-          // 進捗が無い（同一秒に PAGE_LIMIT 超が集中する病的ケース）は強制的に 1 秒戻して
-          // カーソルの単調減少＝必ず終了することを保証する。
-          if (until !== undefined && nextCursor >= until) nextCursor = until - 1;
           entry.cursor = nextCursor;
         }
         notify(entry);
