@@ -425,7 +425,6 @@
   class="note-card"
   aria-label={total > 0 ? `投稿 ${num} / ${total}` : undefined}
   class:indented={indent}
-  class:is-repost={repostedBy}
   id={anchorId ? 'note-' + anchorId : undefined}
   bind:this={cardEl}
 >
@@ -847,11 +846,6 @@
     display: flex;
     min-width: 0;
     margin-bottom: 10px;
-  }
-
-  /* リポストは左端に緑の線を引き、上の「○○がリポスト」の帯と合わせて普通の投稿と見分ける。 */
-  .note-card.is-repost {
-    border-left: 3px solid var(--repost);
   }
 
   /* リプライ先は囲みなしのテキスト表示（@名前）。タップで親へスクロール。 */

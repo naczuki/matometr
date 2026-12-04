@@ -74,13 +74,7 @@
   }
 </script>
 
-<button
-  class="post"
-  class:selected
-  class:is-repost={repostedBy}
-  on:click={handleClick}
-  type="button"
->
+<button class="post" class:selected on:click={handleClick} type="button">
   <div class="check" aria-hidden="true">{selected ? '✓' : ''}</div>
   <div class="post-body">
     {#if repostedBy}
@@ -173,11 +167,6 @@
     color: inherit;
     /* タップ（選択）できる面。 */
     box-shadow: var(--shadow-tappable);
-  }
-
-  /* リポストは左端に緑の線を引き、上の「○○がリポスト」の帯と合わせて普通の投稿と見分ける。 */
-  .post.is-repost {
-    border-left: 3px solid var(--repost);
   }
 
   /* 右上に重ねる「リポストとして追加」（RepostPreview）と帯が重ならないよう、その場所を
