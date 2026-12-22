@@ -12,6 +12,7 @@
     fetchRepostedNote
   } from '$lib/services/NostrClient';
   import { profiles, requestProfile } from '$lib/stores/profiles';
+  import { copyText } from '$lib/utils/clipboard';
   import { formatAbsoluteTime } from '$lib/utils/time';
   import {
     parseNostrRefs,
@@ -59,7 +60,7 @@
   let menuX = 0;
   let menuY = 0;
   let menuEl: HTMLDivElement | null = null;
-  let copyToast = false;
+  let copyToast = '';
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   let removeDocListener: (() => void) | null = null;
 
@@ -376,19 +377,21 @@
     if (returnFocus) timeBtn?.focus();
   }
 
-  function openMenu(e: Event, viaKeyboard = false): void {
-    e.stopPropagation();
+  function toggleMenu(e: Event, viaKeyboard = false): void {
+    // 開いているメニュー（このカードのもの・ほかのカードのもの）は、document まで届いた
+    // クリックで閉じる。ここで止めると、2 つのカードのメニューが同時に開いたままになる。
+    if (menuOpen) return;
     const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
     // 幅はクライアント名の長さで変わるので、描画後に実際の幅を測ってボタンの右端にそろえる
     const MENU_W = 175;
     menuX = Math.max(8, rect.right - MENU_W);
     menuY = rect.bottom + 6;
     menuOpen = true;
-    const handler = (): void => {
-      menuOpen = false;
-      removeDocListener = null;
+    const handler = (ev: Event): void => {
+      if (ev === e) return; // 開いたクリック自身
+      closeMenu(false);
     };
-    document.addEventListener('click', handler, { once: true });
+    document.addEventListener('click', handler);
     removeDocListener = () => document.removeEventListener('click', handler);
     void tick().then(() => {
       if (menuEl) menuX = Math.max(8, rect.right - menuEl.offsetWidth);
@@ -399,16 +402,11 @@
   async function copyNevent(): Promise<void> {
     if (!menuNevent) return;
     closeMenu(true);
-    try {
-      await navigator.clipboard.writeText(menuNevent);
-      copyToast = true;
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        copyToast = false;
-      }, 2000);
-    } catch {
-      /* clipboard API 利用不可 */
-    }
+    copyToast = (await copyText(menuNevent)) ? 'コピーしました' : 'コピーできませんでした';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      copyToast = '';
+    }, 2000);
   }
 
   function seekToThumbnail(e: Event, poster: string | undefined): void {
@@ -473,7 +471,7 @@
         aria-expanded={menuOpen}
         aria-label="{formatAbsoluteTime(note.createdAt)} の投稿メニュー"
         bind:this={timeBtn}
-        on:click={(e) => openMenu(e, e.detail === 0)}
+        on:click={(e) => toggleMenu(e, e.detail === 0)}
         on:keydown={(e) => {
           if (e.key === 'Escape') closeMenu(true);
         }}
@@ -622,6 +620,7 @@
     <!-- 一覧を開いたときの「読み込み中…」「まだ…ありません」を読み上げる。
          枠は常に置き、見た目の同じ文言は読み上げから外して二重にしない。 -->
     <span class="sr-only" role="status">{reactionStatusText}</span>
+    <span class="sr-only" role="status">{copyToast}</span>
     <div class="reaction-bar">
       <button
         type="button"
@@ -787,7 +786,7 @@
             class="note-menu-item"
             role="menuitem"
             href={fillOpenUrl(client.url, menuIds)}
-            on:click={() => (menuOpen = false)}>{client.name}で開く</a
+            on:click={() => closeMenu(false)}>{client.name}で開く</a
           >
         {:else}
           <a
@@ -796,7 +795,7 @@
             href={fillOpenUrl(client.url, menuIds)}
             target="_blank"
             rel="noopener noreferrer"
-            on:click={() => (menuOpen = false)}>{client.name}で開く</a
+            on:click={() => closeMenu(false)}>{client.name}で開く</a
           >
         {/if}
       {/each}
@@ -808,7 +807,7 @@
 {/if}
 
 {#if copyToast}
-  <div class="copy-toast" aria-live="polite">コピーしました</div>
+  <div class="copy-toast" aria-hidden="true">{copyToast}</div>
 {/if}
 
 <style>

@@ -589,7 +589,10 @@
                     aria-label="{blockLabel(block, i)}を編集"
                     title="クリックで編集"
                   >
-                    <div class="comment-preview-body block-comment-md">
+                    <!-- 全体が「編集する」ボタンなので、中のリンクは押せないようにする
+                         （inert。押すと編集中の画面を離れてしまい、読み上げでもボタンの中に
+                         リンクが入れ子になる）。 -->
+                    <div class="comment-preview-body block-comment-md" inert>
                       <!-- eslint-disable-next-line svelte/no-at-html-tags -- sanitized via DOMPurify in renderInlineMarkdown -->
                       {@html renderInlineMarkdown(block.text)}
                     </div>

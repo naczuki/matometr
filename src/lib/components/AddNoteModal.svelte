@@ -1,6 +1,6 @@
 <script lang="ts">
   import { dialogFocus } from '$lib/actions/dialogFocus';
-  import { createEventDispatcher } from 'svelte';
+  import { createEventDispatcher, tick } from 'svelte';
   import { nip19 } from 'nostr-tools';
   import {
     parseNostrInput,
@@ -28,6 +28,27 @@
 
   type Tab = 'paste' | 'following' | 'favorites' | 'search';
   let activeTab: Tab = 'paste';
+  const TABS: { id: Tab; label: string }[] = [
+    { id: 'paste', label: 'ID' },
+    { id: 'following', label: 'フォロー' },
+    { id: 'favorites', label: 'お気に入り' },
+    { id: 'search', label: '検索' }
+  ];
+
+  // タブは左右キーで切り替える（WAI-ARIA のタブパターン）。
+  async function handleTabKeydown(e: KeyboardEvent): Promise<void> {
+    const i = TABS.findIndex((t) => t.id === activeTab);
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = TABS.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    activeTab = TABS[next].id;
+    await tick();
+    document.getElementById(`add-note-tab-${activeTab}`)?.focus();
+  }
 
   type Pending = { eventId: string; nevent: string };
   let pending: Pending[] = [];
@@ -193,42 +214,34 @@
         <button class="close" on:click={close} aria-label="閉じる" type="button">×</button>
       </header>
 
-      <div class="tabs" role="tablist">
-        <button
-          class="tab"
-          class:active={activeTab === 'paste'}
-          role="tab"
-          aria-selected={activeTab === 'paste'}
-          on:click={() => (activeTab = 'paste')}
-          type="button">ID</button
-        >
-        <button
-          class="tab"
-          class:active={activeTab === 'following'}
-          role="tab"
-          aria-selected={activeTab === 'following'}
-          on:click={() => (activeTab = 'following')}
-          type="button">フォロー</button
-        >
-        <button
-          class="tab"
-          class:active={activeTab === 'favorites'}
-          role="tab"
-          aria-selected={activeTab === 'favorites'}
-          on:click={() => (activeTab = 'favorites')}
-          type="button">お気に入り</button
-        >
-        <button
-          class="tab"
-          class:active={activeTab === 'search'}
-          role="tab"
-          aria-selected={activeTab === 'search'}
-          on:click={() => (activeTab = 'search')}
-          type="button">検索</button
-        >
+      <div
+        class="tabs"
+        role="tablist"
+        aria-label="投稿の探し方"
+        tabindex="-1"
+        on:keydown={handleTabKeydown}
+      >
+        {#each TABS as tab (tab.id)}
+          <button
+            class="tab"
+            class:active={activeTab === tab.id}
+            id="add-note-tab-{tab.id}"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            aria-controls="add-note-tabpanel"
+            tabindex={activeTab === tab.id ? 0 : -1}
+            on:click={() => (activeTab = tab.id)}
+            type="button">{tab.label}</button
+          >
+        {/each}
       </div>
 
-      <div class="body">
+      <div
+        class="body"
+        id="add-note-tabpanel"
+        role="tabpanel"
+        aria-labelledby="add-note-tab-{activeTab}"
+      >
         {#if activeTab === 'paste'}
           <div class="paste-area">
             <label class="paste-label" for="paste-input"
@@ -267,7 +280,7 @@
         <div class="pending">
           <div class="pending-label">選択中（{pending.length}件）</div>
           <div class="pending-list">
-            {#each pending as item (item.eventId)}
+            {#each pending as item, i (item.eventId)}
               <div class="pending-card">
                 <QuotedNote
                   eventId={item.eventId}
@@ -278,7 +291,7 @@
                   class="pending-remove"
                   on:click={() => removePending(item.eventId)}
                   type="button"
-                  aria-label="削除">×</button
+                  aria-label="選択中の投稿 {i + 1} を外す">×</button
                 >
               </div>
             {/each}

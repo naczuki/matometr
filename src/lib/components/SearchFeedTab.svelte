@@ -240,6 +240,7 @@
     <input
       class="search-input"
       type="text"
+      aria-label="検索する #タグ またはキーワード"
       bind:value={keyword}
       on:keydown={(e) => runOnEnter(e, handleSearch)}
       placeholder="#タグ または キーワード"
