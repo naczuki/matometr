@@ -1,6 +1,7 @@
 import { nip19 } from 'nostr-tools';
 import type { NostrEvent } from 'nostr-tools';
 import type { AddressPointer } from 'nostr-tools/nip19';
+import { HEX_64 } from '$lib/utils/hex';
 
 export type NeventBlock = { type: 'nevent'; content: string };
 export type NaddrBlock = { type: 'naddr'; content: string };
@@ -26,6 +27,17 @@ const TAG_REF_LINE = /^#\[(\d+)\]$/;
 // 正しく表せない。これより長い d タグのイベントは naddr でリンクできないので扱わない。
 const MAX_D_TAG_BYTES = 255;
 const utf8 = new TextEncoder();
+
+// e タグの値は誰でも自由に書けるので、イベント id の形をしているものだけを引用ポストにする。
+// 形の違う値を neventEncode に渡すと例外になり、一覧の取得がストリームごと止まってしまう。
+function eTagToNeventBlock(tag: string[] | undefined): NeventBlock | null {
+  if (!tag || tag[0] !== 'e' || !HEX_64.test(tag[1] ?? '')) return null;
+  return { type: 'nevent', content: `nostr:${nip19.neventEncode({ id: tag[1] })}` };
+}
+
+function eTagsToNeventBlocks(eventTags: string[][]): NeventBlock[] {
+  return eventTags.map(eTagToNeventBlock).filter((b): b is NeventBlock => b !== null);
+}
 
 export class Matome {
   readonly id: string;
@@ -99,7 +111,7 @@ export class Matome {
     const title = event.tags.find(([k]) => k === 'title')?.[1];
     const summary = event.tags.find(([k]) => k === 'summary')?.[1] ?? '';
     const publishedAtStr = event.tags.find(([k]) => k === 'published_at')?.[1];
-    const tTags = event.tags.filter(([k]) => k === 't').map(([, v]) => v);
+    const tTags = event.tags.filter(([k, v]) => k === 't' && v).map(([, v]) => v);
 
     if (!dTag || !title) return null;
     if (utf8.encode(dTag).length > MAX_D_TAG_BYTES) return null;
@@ -201,11 +213,7 @@ export class Matome {
     if (pos !== chunks.length) return null;
 
     if (blocks.filter((b) => b.type === 'nevent').length === 0) {
-      for (const tag of eventTags) {
-        if (tag[0] === 'e' && tag[1]) {
-          blocks.push({ type: 'nevent', content: `nostr:${nip19.neventEncode({ id: tag[1] })}` });
-        }
-      }
+      blocks.push(...eTagsToNeventBlocks(eventTags));
     }
 
     return blocks;
@@ -308,11 +316,7 @@ export class Matome {
     flushTextRun();
 
     if (blocks.filter((b) => b.type === 'nevent').length === 0) {
-      for (const tag of eventTags) {
-        if (tag[0] === 'e' && tag[1]) {
-          blocks.push({ type: 'nevent', content: `nostr:${nip19.neventEncode({ id: tag[1] })}` });
-        }
-      }
+      blocks.push(...eTagsToNeventBlocks(eventTags));
     }
 
     return blocks;
@@ -334,11 +338,9 @@ export class Matome {
       } else if (TAG_REF_LINE.test(line.trim())) {
         const match = line.trim().match(TAG_REF_LINE);
         if (match) {
-          const idx = parseInt(match[1], 10);
-          const tag = eventTags[idx];
-          if (tag && tag[0] === 'e' && tag[1]) {
-            const neventStr = `nostr:${nip19.neventEncode({ id: tag[1] })}`;
-            blocks.push({ type: 'nevent', content: neventStr });
+          const block = eTagToNeventBlock(eventTags[parseInt(match[1], 10)]);
+          if (block) {
+            blocks.push(block);
             hasPostBlocks = true;
           }
         }
@@ -362,11 +364,7 @@ export class Matome {
     }
 
     if (!hasPostBlocks) {
-      for (const tag of eventTags) {
-        if (tag[0] === 'e' && tag[1]) {
-          blocks.push({ type: 'nevent', content: `nostr:${nip19.neventEncode({ id: tag[1] })}` });
-        }
-      }
+      blocks.push(...eTagsToNeventBlocks(eventTags));
     }
 
     return blocks;

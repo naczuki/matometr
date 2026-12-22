@@ -84,10 +84,12 @@ function buildMentionTags(blocks: EditorBlock[]): string[][] {
   return [...qTags, ...pTags];
 }
 
-function extractHashtags(text: string): string[] {
+// テストから参照するため export している
+// URL の #fragment など、# の直前に英数字や URL の記号が続くものはハッシュタグとみなさない。
+export function extractHashtags(text: string): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
-  for (const m of text.matchAll(/#(\S+)/g)) {
+  for (const m of text.matchAll(/(?:^|[^\w/#&?=.%-])#([\p{L}\p{M}\p{N}_]+)/gu)) {
     const tag = m[1].toLowerCase();
     if (!seen.has(tag)) {
       seen.add(tag);

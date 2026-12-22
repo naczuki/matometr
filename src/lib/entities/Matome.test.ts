@@ -216,3 +216,36 @@ describe('d タグが長すぎるイベント', () => {
     expect(Matome.fromEvent(eventWithDTag('x'.repeat(5000)))).toBeNull();
   });
 });
+
+// 一覧は 1 件の例外でストリームごと止まるため、どんなイベントでも投げないことが大事。
+describe('壊れた e タグを含むイベント', () => {
+  const badTags = [['e', 'xyz'], ['e', 'abc1234'], ['e', ''], ['e'], []];
+  const good = ['e', 'c'.repeat(64)];
+  const goodBlock = {
+    type: 'nevent',
+    content: `nostr:${nip19.neventEncode({ id: 'c'.repeat(64) })}`
+  };
+  const event = (content: string, tags: string[][]): NostrEvent => ({
+    id: EVENT_ID,
+    pubkey: PUBKEY,
+    kind: 30023,
+    created_at: 1700000000,
+    content,
+    tags: [['d', 'x'], ['title', 't'], ['t', 'matometr'], ...tags],
+    sig: ''
+  });
+
+  it.each([
+    ['レイアウトなし', []],
+    ['v1 レイアウト', [['matome_layout', '1', '[]']]],
+    ['v2 レイアウト', [['matome_layout', '2', '[]']]]
+  ])('%s：壊れた e タグだけを読み飛ばす', (_name, layout) => {
+    const m = Matome.fromEvent(event('', [...layout, ...badTags, good]));
+    expect(m?.blocks).toEqual([goodBlock]);
+  });
+
+  it('#[N] が壊れた e タグを指していても例外を投げない', () => {
+    const m = Matome.fromEvent(event('#[3]\n#[4]', [['e', 'xyz'], good]));
+    expect(m?.blocks).toEqual([goodBlock]);
+  });
+});

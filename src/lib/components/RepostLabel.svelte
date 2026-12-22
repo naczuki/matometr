@@ -3,7 +3,7 @@
   import { base } from '$app/paths';
   import { profiles, requestProfile } from '$lib/stores/profiles';
   import { shortNpubFromPubkey } from '$lib/utils/nostr';
-  import { formatAbsoluteTime } from '$lib/utils/time';
+  import { formatAbsoluteTime, isoTime } from '$lib/utils/time';
   import Avatar from '$lib/components/Avatar.svelte';
 
   /**
@@ -49,9 +49,7 @@
   {#if createdAt}
     <!-- 入りきらないときは名前を削らず、時刻だけ次の行へ回す -->
     <span class="when"
-      ><time datetime={new Date(createdAt * 1000).toISOString()}
-        >{formatAbsoluteTime(createdAt)}</time
-      ></span
+      ><time datetime={isoTime(createdAt)}>{formatAbsoluteTime(createdAt)}</time></span
     >
   {/if}
 </div>

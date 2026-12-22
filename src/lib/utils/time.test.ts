@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { timeAgo, formatAbsoluteTime } from './time';
+import { timeAgo, formatAbsoluteTime, isoTime } from './time';
 
 // テストの読み方:
 //   describe(...) … テストのまとまり（グループ）
@@ -50,5 +50,18 @@ describe('formatAbsoluteTime', () => {
     const result = formatAbsoluteTime(Math.floor(NOW.getTime() / 1000));
     // 環境のタイムゾーンに依存しないよう、形式だけを確認する
     expect(result).toMatch(/^\d{1,2}\/\d{1,2} \d{2}:\d{2}$/);
+  });
+});
+
+// created_at は誰でも自由に書けるので、日付にならない値で画面の描画が止まらないことを確かめる。
+describe('日付にならない値', () => {
+  it('例外を投げずに「日時不明」を返す', () => {
+    expect(timeAgo(-1e20)).toBe('日時不明');
+    expect(formatAbsoluteTime(1e20)).toBe('日時不明');
+  });
+
+  it('isoTime は undefined を返す', () => {
+    expect(isoTime(1e20)).toBeUndefined();
+    expect(isoTime(0)).toBe('1970-01-01T00:00:00.000Z');
   });
 });
