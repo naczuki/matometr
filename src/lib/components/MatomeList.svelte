@@ -59,10 +59,10 @@
   // EOSE もダウンも返さず詰まったリレーがいても、この時間で打ち切って表示を進める。
   // 期限内に返事のないリレーは（空バケット＝0件として）枯渇扱いにし、以降は叩かない。
   const LOAD_TIMEOUT_MS = 4000;
-  // 応答の遅いリレーがいても、この時間がたったら届いている分だけを先に見せる
+  // 応答の遅いリレーがいても、この時間がたち、受信が落ち着いたら、届いている分だけを先に見せる
   // （続きのカーソルの計算は、全リレーがそろうか LOAD_TIMEOUT_MS で打ち切ったときに行う）。
-  const PREVIEW_AFTER_MS = 1000;
-  const PREVIEW_RETRY_MS = 200;
+  const PREVIEW_AFTER_MS = 800;
+  const PREVIEW_QUIET_MS = 250;
 
   type FeedType = 'nosli' | 'matometr';
 
@@ -169,9 +169,11 @@
       };
 
       // 届いている分を先に見せる。並びが何度も動かないよう、確定までに一度だけ。
+      let previewCount = 0;
       function showPreview(): void {
-        if (rawMap.size === 0) {
-          previewId = setTimeout(showPreview, PREVIEW_RETRY_MS);
+        if (rawMap.size === 0 || rawMap.size !== previewCount) {
+          previewCount = rawMap.size;
+          previewId = setTimeout(showPreview, PREVIEW_QUIET_MS);
           return;
         }
         matomes = [...rawMap.values()].sort(newestFirst).slice(0, BATCH_SIZE);
