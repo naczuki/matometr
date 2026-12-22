@@ -5,6 +5,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# このジョブはリポジトリを読むだけ（デプロイは Cloudflare のトークンで行う）
+permissions:
+  contents: read
+
 jobs:
   deploy:
     # repo 変数 CF_DEPLOY='true' のときだけ実行（未設定なら Skipped＝赤くならない）。
@@ -16,7 +20,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          # wrangler が Node.js 22.19 以上を求める（20 はサポートも終了している）
+          node-version: '22'
           cache: npm
       - run: npm ci
       - run: npm run build
