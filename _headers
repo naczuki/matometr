@@ -1,0 +1,7 @@
+# 静的ファイル（事前に書き出した HTML を含む）に付けるヘッダー。
+# Worker が返すページには効かないので、同じ値を src/lib/server/securityHeaders.ts でも付けている。
+/*
+  Content-Security-Policy: frame-ancestors 'self'; object-src 'none'; base-uri 'self'
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

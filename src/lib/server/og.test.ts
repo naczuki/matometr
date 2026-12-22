@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { cachedOgForUrl, injectOgIntoHtml, type OgData } from './og';
+import { cachedOgForUrl, injectOgIntoHtml, type OgData, isBrowserNavigation } from './og';
 import type { EdgeCache } from './edgeCache';
 
 const NADDR = 'naddr1' + 'q'.repeat(30);
@@ -122,5 +122,36 @@ describe('injectOgIntoHtml', () => {
     expect(html).not.toContain('<script>');
     expect(html).toContain('content="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
     expect(html).toContain(`<meta property="og:description" content="$&amp; $' $1" />`);
+  });
+});
+
+describe('isBrowserNavigation', () => {
+  const req = (headers: Record<string, string>) => new Request('https://x.example/', { headers });
+  const chrome =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+
+  it('ブラウザでページを開いたときだけ true', () => {
+    expect(isBrowserNavigation(req({ 'sec-fetch-dest': 'document', 'user-agent': chrome }))).toBe(
+      true
+    );
+  });
+
+  it('Sec-Fetch-Dest が無い・ページ以外なら false（OGP を待つ）', () => {
+    expect(isBrowserNavigation(req({ 'user-agent': chrome }))).toBe(false);
+    expect(isBrowserNavigation(req({ 'sec-fetch-dest': 'empty', 'user-agent': chrome }))).toBe(
+      false
+    );
+  });
+
+  it.each([
+    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html) Chrome/140.0.0.0',
+    'facebookexternalhit/1.1 Facebot Twitterbot/1.0',
+    'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)',
+    'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)',
+    ''
+  ])('クローラーは、ブラウザと同じヘッダーを付けていても false：%s', (agent) => {
+    expect(isBrowserNavigation(req({ 'sec-fetch-dest': 'document', 'user-agent': agent }))).toBe(
+      false
+    );
   });
 });
