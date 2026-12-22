@@ -1,10 +1,8 @@
 import { createRxNostr, nip07Signer } from 'rx-nostr';
 import type { RxNostr } from 'rx-nostr';
-import { verifyEvent } from 'nostr-tools';
+import { verifyOnce } from './verifyOnce';
 import { DEFAULT_RELAYS } from '$lib/stores/relays';
 import type { Note } from '$lib/types';
-
-export const HEX_64 = /^[0-9a-f]{64}$/;
 
 export function toNote(event: {
   id: string;
@@ -35,11 +33,10 @@ let _client: RxNostr | null = null;
 export function getClient(): RxNostr {
   if (_client) return _client;
   _client = createRxNostr({
-    verifier: async (event) => verifyEvent(event as Parameters<typeof verifyEvent>[0]),
+    verifier: async (event) => verifyOnce(event),
     eoseTimeout: 4000
   });
   _client.setDefaultRelays(DEFAULT_RELAYS);
-  console.log('[NostrClient] initialized. relays:', DEFAULT_RELAYS);
   return _client;
 }
 
@@ -57,13 +54,20 @@ export async function sendToRelays(
   relays: string[] = []
 ): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    console.log('[sendToRelays] event:', JSON.stringify(eventParams, null, 2));
     if (localStorage.getItem('debug:dryrun') === '1') {
-      console.warn('[sendToRelays] dry-run mode — イベントは送信されませんでした');
+      console.warn(
+        '[sendToRelays] dry-run mode — イベントは送信されませんでした',
+        JSON.stringify(eventParams, null, 2)
+      );
       resolve();
       return;
     }
     let published = false;
+    const timer = setTimeout(() => {
+      if (published) return;
+      sub.unsubscribe();
+      reject(new Error('タイムアウト：リレーに接続できませんでした'));
+    }, 20_000);
     const sub = getClient()
       .send(eventParams, {
         signer: nip07Signer(),
@@ -73,21 +77,19 @@ export async function sendToRelays(
         next(p) {
           if (p.ok && !published) {
             published = true;
+            clearTimeout(timer);
             sub.unsubscribe();
             resolve();
           }
         },
-        error: reject,
+        error(err) {
+          clearTimeout(timer);
+          reject(err);
+        },
         complete() {
+          clearTimeout(timer);
           if (!published) reject(new Error('リレーに公開できませんでした'));
         }
       });
-
-    setTimeout(() => {
-      if (!published) {
-        sub.unsubscribe();
-        reject(new Error('タイムアウト：リレーに接続できませんでした'));
-      }
-    }, 20_000);
   });
 }

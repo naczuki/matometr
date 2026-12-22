@@ -17,7 +17,10 @@ import type { AddressPointer } from 'nostr-tools/nip19';
 import { DEFAULT_RELAYS, SEARCH_RELAYS } from '$lib/stores/relays';
 import { Matome } from '$lib/entities/Matome';
 import type { UserProfile, Note } from '$lib/types';
-import { toNote, withRelays, HEX_64, getClient } from './nostrCore';
+import { toNote, withRelays, getClient } from './nostrCore';
+import { fetchByIdBatched, limitHintQueries, STAGE_LIMIT_MS } from './noteLoader';
+import { HEX_64 } from '$lib/utils/hex';
+import { isRelayUrl, safeRelayHints } from '$lib/utils/relayHints';
 import { resolveRepostTarget, embeddedRepostedNote } from '$lib/utils/nostr';
 import { nextPageCursor } from './paging';
 
@@ -66,16 +69,15 @@ export function fetchMatomeByAddress(pointer: AddressPointer): Observable<Matome
     filters: { kinds: [30023], authors: [pointer.pubkey], '#d': [pointer.identifier] }
   });
   // naddr に埋め込まれたリレーヒントがあれば既定リレーに足す（無ければ既定のみ）
-  return client.use(rxReq, withRelays(pointer.relays)).pipe(
+  return client.use(rxReq, withRelays(safeRelayHints(pointer.relays))).pipe(
     latestByCreatedAt(),
     map(({ event }) => Matome.fromEvent(event)),
     filter((m): m is Matome => m !== null)
   );
 }
 
-// 段階取得の 1 段あたりの上限。rx-nostr の eoseTimeout は他の購読のイベント受信でも
-// リセットされるため、応答しないリレーがあると段が閉じず次の段へ進めないことがある。
-const STAGE_LIMIT_MS = 6_000;
+// 投稿の作者・まとめ作成者のリレーリスト（NIP-65）から問い合わせるリレー数の上限。
+const MAX_LIST_RELAYS = 10;
 
 const relayKey = (url: string): string => url.replace(/\/+$/, '');
 const sameRelay = (a: string, b: string): boolean => relayKey(a) === relayKey(b);
@@ -88,25 +90,27 @@ export function fetchNoteWithHintFallback(
   eventId: string,
   hintRelays?: string[]
 ): Observable<{ note: Note; relay: string }> {
-  const client = getClient();
-  const filters = { ids: [eventId], limit: 1 };
-  const hints = (hintRelays ?? []).filter((h) => !DEFAULT_RELAYS.some((d) => sameRelay(d, h)));
+  if (!HEX_64.test(eventId)) return EMPTY;
+  const hints = safeRelayHints(hintRelays).filter(
+    (h) => !DEFAULT_RELAYS.some((d) => sameRelay(d, h))
+  );
 
-  const fromDefaults = client
-    .use(createRxOneshotReq({ filters }))
-    .pipe(takeUntil(timer(STAGE_LIMIT_MS)));
   const fromHints =
     hints.length > 0
-      ? client
-          .use(createRxOneshotReq({ filters }), {
-            on: { relays: hints, defaultReadRelays: false }
-          })
-          .pipe(takeUntil(timer(STAGE_LIMIT_MS)))
+      ? limitHintQueries(
+          defer(() =>
+            getClient()
+              .use(createRxOneshotReq({ filters: { ids: [eventId], limit: 1 } }), {
+                on: { relays: hints, defaultReadRelays: false }
+              })
+              .pipe(takeUntil(timer(STAGE_LIMIT_MS)))
+          )
+        )
       : EMPTY;
 
   // concat は前段が complete してから次段を購読するので、ヒントへの REQ は既定リレーで
   // 見つからなかったときだけ飛ぶ。
-  return concat(fromDefaults, fromHints).pipe(
+  return concat(fetchByIdBatched(eventId), fromHints).pipe(
     take(1),
     map(({ event, from }) => ({ note: toNote(event), relay: from }))
   );
@@ -135,12 +139,16 @@ export function fetchHasDeletion(
   author: string,
   hintRelays?: string[]
 ): Observable<boolean> {
-  const client = getClient();
-  const rxReq = createRxOneshotReq({
-    filters: { kinds: [5], authors: [author], '#e': [eventId], limit: 1 }
-  });
-  return client.use(rxReq, withRelays(hintRelays)).pipe(
-    takeUntil(timer(STAGE_LIMIT_MS)),
+  return limitHintQueries(
+    defer(() => {
+      const rxReq = createRxOneshotReq({
+        filters: { kinds: [5], authors: [author], '#e': [eventId], limit: 1 }
+      });
+      return getClient()
+        .use(rxReq, withRelays(safeRelayHints(hintRelays)))
+        .pipe(takeUntil(timer(STAGE_LIMIT_MS)));
+    })
+  ).pipe(
     filter(({ event }) => event.pubkey === author),
     take(1),
     map(() => true),
@@ -177,7 +185,7 @@ function fetchUserRelays(pubkey: string, usage: 'read' | 'write'): Observable<st
     map(({ event }) => {
       const relays: string[] = [];
       for (const tag of event.tags) {
-        if (tag[0] !== 'r' || !tag[1]) continue;
+        if (tag[0] !== 'r' || !tag[1] || !isRelayUrl(tag[1])) continue;
         if (tag[2] === other) continue;
         relays.push(tag[1]);
       }
@@ -228,7 +236,9 @@ export function fetchNoteWithRelayListFallback(
   eventId: string,
   options: { hintRelays?: string[]; author?: string; reader?: string } = {}
 ): Observable<{ note: Note; relay: string }> {
-  const { hintRelays = [], author, reader } = options;
+  const { author, reader } = options;
+  const hintRelays = safeRelayHints(options.hintRelays);
+  if (!HEX_64.test(eventId)) return EMPTY;
   return defer(() => {
     const client = getClient();
     const filters = { ids: [eventId], limit: 1 };
@@ -240,7 +250,10 @@ export function fetchNoteWithRelayListFallback(
             takeUntil(timer(STAGE_LIMIT_MS)),
             reduce((_prev, relays) => relays, [] as string[]),
             switchMap((relays) => {
-              const fresh = relays.filter((r) => !asked.has(relayKey(r)));
+              const fresh = safeRelayHints(
+                relays.filter((r) => !asked.has(relayKey(r))),
+                MAX_LIST_RELAYS
+              );
               for (const r of fresh) asked.add(relayKey(r));
               if (fresh.length === 0) return EMPTY;
               return client
@@ -720,6 +733,8 @@ export function fetchUserFavedMatomes(pubkey: string, limit = 500): Observable<M
             const parts = aVal.split(':');
             if (parts.length < 3) continue;
             const author = parts[1];
+            // 形の違う公開鍵が 1 つでも混ざると、リレーが REQ ごと拒否する
+            if (!HEX_64.test(author)) continue;
             const dTag = parts.slice(2).join(':');
             const list = dTagsByAuthor.get(author);
             if (list) list.push(dTag);
