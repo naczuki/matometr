@@ -26,10 +26,10 @@
 </script>
 
 {#if open}
-  <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
   <div
     class="dialog-overlay"
     role="dialog"
+    tabindex="-1"
     use:dialogFocus
     aria-modal="true"
     aria-label={title}

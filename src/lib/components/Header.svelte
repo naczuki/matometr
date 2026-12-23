@@ -155,7 +155,7 @@
                 </svg>
                 ＋ まとめを作る
               </a>
-              <div class="dropdown-divider" role="separator" />
+              <div class="dropdown-divider" role="separator"></div>
               <a
                 class="dropdown-item"
                 role="menuitem"
@@ -176,7 +176,7 @@
                 </svg>
                 マイまとめ
               </a>
-              <div class="dropdown-divider" role="separator" />
+              <div class="dropdown-divider" role="separator"></div>
               <a
                 class="dropdown-item"
                 role="menuitem"
@@ -199,7 +199,7 @@
                 </svg>
                 設定
               </a>
-              <div class="dropdown-divider" role="separator" />
+              <div class="dropdown-divider" role="separator"></div>
               <button class="dropdown-item danger" role="menuitem" on:click={handleLogout}>
                 <svg
                   width="15"

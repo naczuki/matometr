@@ -64,6 +64,7 @@
 <div
   class="gap"
   class:expanded
+  role="presentation"
   bind:this={containerEl}
   on:pointerenter={handlePointerEnter}
   on:pointerleave={handlePointerLeave}
