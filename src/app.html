@@ -21,10 +21,20 @@
     <meta name="twitter:image" content="/ogp.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+    <!-- 日本語フォントの CSS は大きい（圧縮後でも約 300KB）。普通に読み込むと届くまで画面が
+         真っ白のままになるので、描画を止めない形（media="print" → 読み込み後に all）で読む。
+         M PLUS Rounded 1c に 600 は無く、使う太さだけを指定している。 -->
     <link
-      href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@600&family=M+PLUS+Rounded+1c:wght@400;500;600;700;800;900&family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@600&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
     />
+    <noscript
+      ><link
+        href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@600&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    /></noscript>
     %sveltekit.head%
   </head>
   <body data-sveltekit-preload-data="hover">

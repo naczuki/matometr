@@ -26,8 +26,7 @@ vi.mock('./nostrCore', () => ({
       })
   }),
   toNote: vi.fn(),
-  withRelays: vi.fn(),
-  HEX_64: /^[0-9a-f]{64}$/
+  withRelays: vi.fn()
 }));
 vi.mock('rx-nostr', () => ({
   createRxOneshotReq: (o: unknown) => o,

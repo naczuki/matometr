@@ -68,7 +68,7 @@ const NOSTR_LOGIN_CSS = `
     border-radius: var(--radius-btn) !important;
     border: 1.5px solid var(--accent) !important;
     background-color: var(--accent) !important;
-    color: #fff !important;
+    color: var(--on-accent) !important;
     font-family: var(--font-ui), sans-serif !important;
     font-weight: 700 !important;
     padding-top: 0.75rem !important;
@@ -83,7 +83,7 @@ const NOSTR_LOGIN_CSS = `
   .nl-button:hover {
     border-color: var(--accent-dark) !important;
     background-color: var(--accent-dark) !important;
-    color: #fff !important;
+    color: var(--on-accent) !important;
     box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3) !important;
     transform: translateY(-1px) !important;
   }
@@ -104,6 +104,11 @@ const NOSTR_LOGIN_CSS = `
     transform: none !important;
   }
 
+  /* ダークテーマの地の上で薄くなりすぎないようにする */
+  .nl-description {
+    color: var(--ink2) !important;
+  }
+
   .nl-footer {
     display: none !important;
   }
@@ -111,16 +116,17 @@ const NOSTR_LOGIN_CSS = `
   .nl-action-button,
   a,
   [class*='text-blue'] {
-    color: var(--accent) !important;
+    color: var(--accent-text) !important;
   }
   .nl-action-button:hover {
-    color: var(--accent-dark) !important;
+    color: var(--accent-text) !important;
     background-color: var(--accent-pale) !important;
   }
 
   /* Add ボタンなど bg-blue-* をオレンジに */
   [class*='bg-blue'] {
     background-color: var(--accent) !important;
+    color: var(--on-accent) !important;
   }
   [class*='bg-blue']:hover {
     background-color: var(--accent-dark) !important;
@@ -158,7 +164,7 @@ const NOSTR_LOGIN_CSS = `
     border-radius: var(--radius-btn) !important;
     border: 1.5px solid var(--accent-mid) !important;
     background: var(--accent-pale) !important;
-    color: var(--accent) !important;
+    color: var(--accent-text) !important;
     font-size: 1rem !important;
     font-weight: 700 !important;
     cursor: pointer !important;
@@ -167,7 +173,7 @@ const NOSTR_LOGIN_CSS = `
   }
   .nl-back-to-app:hover {
     background: var(--accent-mid) !important;
-    color: var(--accent-dark) !important;
+    color: var(--accent-text) !important;
     box-shadow: 0 2px 8px rgba(249, 115, 22, 0.14) !important;
     transform: translateY(-1px) !important;
   }
@@ -482,6 +488,7 @@ function translateNostrLogin(sr: ShadowRoot): void {
     back.type = 'button';
     back.textContent = '←';
     back.title = 'ログイン方法を選ぶ';
+    back.setAttribute('aria-label', 'ログイン方法を選ぶ画面へ戻る');
     back.addEventListener('click', backToLoginSelect);
     leftHeader.prepend(back);
   }
@@ -587,8 +594,23 @@ export function logout(): void {
   _nlLogout?.();
 }
 
+// ログイン状態の確認（nostr-login の初期化）が済んだか。済むまでは「未ログイン」と決めつけない
+// （ログイン中の人にも、開いた直後に「ログインが必要です」と出てしまう）。
+const _authReady = writable(false);
+export const authReady = { subscribe: _authReady.subscribe };
+
 // ページ読み込み時に一度だけ呼ぶ（+layout.svelte の onMount から）
 export async function initAuth(): Promise<void> {
+  try {
+    await initNostrLogin();
+  } catch (e) {
+    console.error('[initAuth]', e);
+  } finally {
+    _authReady.set(true);
+  }
+}
+
+async function initNostrLogin(): Promise<void> {
   setupNostrLoginStyles();
 
   // init() 実行前に存在するなら捕捉

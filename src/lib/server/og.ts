@@ -48,6 +48,22 @@ function ogTarget(url: URL): { kind: 'matome' | 'user'; id: string } | null {
   return null;
 }
 
+// OGP を読みに来るもの（クローラー・リンクのプレビュー）が名乗る User-Agent
+const PREVIEW_AGENT =
+  /bot|crawl|spider|slurp|preview|facebookexternalhit|embed|whatsapp|telegram|discord|slack|line\/|headless|curl|wget|python|node|go-http|okhttp|axios/i;
+
+/**
+ * 人がブラウザでページを開いたリクエストか。
+ * Sec-Fetch-Dest: document はブラウザがページを開くときに付ける。クローラーの多くは付けず、
+ * 付けるもの（ブラウザを使って読むもの）は User-Agent で見分ける。判断できなければ false
+ * （＝クローラーかもしれないので OGP を待つ）。
+ */
+export function isBrowserNavigation(request: Request): boolean {
+  if (request.headers.get('sec-fetch-dest') !== 'document') return false;
+  const agent = request.headers.get('user-agent') ?? '';
+  return agent !== '' && !PREVIEW_AGENT.test(agent);
+}
+
 /** URL から OGP 対象を判定し、リレー取得して OgData を返す（対象外・取得失敗は null）。 */
 export async function ogForUrl(url: URL): Promise<OgData | null> {
   const target = ogTarget(url);

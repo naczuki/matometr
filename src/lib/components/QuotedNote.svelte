@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { nip19 } from 'nostr-tools';
   import { base } from '$app/paths';
   import type { Note } from '$lib/types';
@@ -116,6 +116,15 @@
   $: cwReason = note ? contentWarningReason(note.tags) : null;
   $: hasCw = cwReason !== null;
   let cwRevealed = false;
+  let cwShowBtn: HTMLButtonElement | undefined;
+  let cwHideBtn: HTMLButtonElement | undefined;
+
+  // 表示／隠すを切り替えたら、押したボタンが消えるので、入れ替わりのボタンへフォーカスを移す。
+  async function setCwRevealed(v: boolean): Promise<void> {
+    cwRevealed = v;
+    await tick();
+    (v ? cwHideBtn : cwShowBtn)?.focus();
+  }
 
   function truncateName(name: string, max = 30): string {
     return name.length > max ? name.slice(0, max) + '…' : name;
@@ -151,7 +160,8 @@
       {/if}
     </div>
     <div class="cw-wrap">
-      <div class="quoted-body" class:cw-blurred={hasCw && !cwRevealed}>
+      <!-- 隠している間は、読み上げ・Tab 移動でも中身に届かないようにする（inert）。 -->
+      <div class="quoted-body" class:cw-blurred={hasCw && !cwRevealed} inert={hasCw && !cwRevealed}>
         <div class="quoted-content">
           {#each segments as segment}
             {#if segment.type === 'text'}
@@ -225,23 +235,21 @@
       </div>
 
       {#if hasCw && !cwRevealed}
-        <div
+        <button
+          type="button"
           class="cw-overlay"
-          role="button"
-          tabindex="0"
-          on:click|stopPropagation={() => (cwRevealed = true)}
-          on:keydown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              cwRevealed = true;
-            }
-          }}
+          bind:this={cwShowBtn}
+          on:click|stopPropagation={() => setCwRevealed(true)}
         >
-          <div class="cw-pill">
-            <span class="cw-pill-text">⚠️{cwReason ? ' ' + cwReason : ''}</span>
+          <span class="cw-pill">
+            <span class="cw-pill-text"
+              ><span aria-hidden="true">⚠️</span><span class="sr-only">注意：</span>{cwReason
+                ? ' ' + cwReason
+                : ''}</span
+            >
             <span class="cw-hint">タップして表示</span>
-          </div>
-        </div>
+          </span>
+        </button>
       {/if}
     </div>
 
@@ -250,7 +258,8 @@
         <button
           type="button"
           class="cw-hide-btn"
-          on:click|stopPropagation={() => (cwRevealed = false)}>隠す</button
+          bind:this={cwHideBtn}
+          on:click|stopPropagation={() => setCwRevealed(false)}>隠す</button
         >
       </div>
     {/if}
@@ -417,6 +426,10 @@
   .cw-overlay {
     position: absolute;
     inset: 0;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    background: none;
     display: flex;
     align-items: center;
     justify-content: center;

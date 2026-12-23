@@ -2,8 +2,7 @@ import { nip19 } from 'nostr-tools';
 import { getRepostedEvent } from 'nostr-tools/nip18';
 import { DEFAULT_RELAYS_JP } from '$lib/stores/relays';
 import type { Note } from '$lib/types';
-
-const HEX_64 = /^[0-9a-f]{64}$/;
+import { HEX_64 } from './hex';
 
 // author はリポスト元の作者（p タグ、NIP-18）。無ければ undefined。
 export function resolveRepostTarget(
@@ -121,7 +120,8 @@ export function parseNostrInput(raw: string): string | null {
   try {
     const decoded = nip19.decode(m[1]);
     if (decoded.type === 'nevent') return `nostr:${m[1]}`;
-    if (decoded.type === 'note') {
+    // note1 は中身の長さが確かめられないまま返ってくるので、ここで確かめる
+    if (decoded.type === 'note' && HEX_64.test(decoded.data)) {
       const nevent = nip19.neventEncode({ id: decoded.data, relays: [DEFAULT_RELAYS_JP[0]] });
       return `nostr:${nevent}`;
     }

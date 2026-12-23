@@ -42,6 +42,9 @@ interface Entry {
   visibleCount: number; // そのうち画面内の listener 数
   graceUntil: number; // 画面外化した時刻 + GRACE_MS（可視中は 0）
   events: Note[];
+  incoming: Note[]; // 届いたが、まだ events に移していない分
+  notifyTimer: ReturnType<typeof setTimeout> | null;
+  retryAt: number; // 取得に失敗したあと、次に試してよい時刻
   seen: Set<string>;
   cursor: number | undefined; // 取得済み最古 created_at（次ページの until）
   complete: boolean; // これ以上 stored は無い
@@ -66,6 +69,11 @@ const BG_LIMIT = 4;
 const MAX_IDLE_ENTRIES = 60;
 // 開閉・可視性変化を畳むデバウンス（ms）。
 const TICK_DEBOUNCE = 80;
+// 届いたイベントをまとめて画面へ渡す間隔（ms）。1 件ごとに渡すと、件数の多い投稿で
+// 「全件の並べ直し＋再描画」が件数ぶん繰り返され、件数の 2 乗で重くなる。
+const NOTIFY_INTERVAL = 100;
+// 取得に失敗したあと、もう一度試すまでの間隔（ms）。
+const RETRY_DELAY = 5_000;
 
 const entries = new Map<string, Entry>();
 let tickTimer: ReturnType<typeof setTimeout> | null = null;
@@ -81,6 +89,9 @@ function getEntry(id: string): Entry {
       visibleCount: 0,
       graceUntil: 0,
       events: [],
+      incoming: [],
+      notifyTimer: null,
+      retryAt: 0,
       seen: new Set(),
       cursor: undefined,
       complete: false,
@@ -94,7 +105,21 @@ function getEntry(id: string): Entry {
   return e;
 }
 
+/** 届いた分を events に移す。渡し済みの配列は書き換えず、新しい配列にする。 */
+function takeIncoming(entry: Entry): void {
+  if (entry.notifyTimer) clearTimeout(entry.notifyTimer);
+  entry.notifyTimer = null;
+  if (entry.incoming.length === 0) return;
+  entry.events = entry.events.concat(entry.incoming);
+  entry.incoming = [];
+}
+
+function scheduleNotify(entry: Entry): void {
+  entry.notifyTimer ??= setTimeout(() => notify(entry), NOTIFY_INTERVAL);
+}
+
 function notify(entry: Entry): void {
+  takeIncoming(entry);
   const info: ReactionInfo = { complete: entry.complete };
   for (const fn of entry.listeners) fn(entry.events, info);
 }
@@ -122,9 +147,9 @@ function startPage(entry: Entry): void {
         if (prevMin === undefined || note.createdAt < prevMin) relayMin.set(from, note.createdAt);
         if (entry.seen.has(note.id)) return;
         entry.seen.add(note.id);
-        entry.events = [...entry.events, note];
+        entry.incoming.push(note);
         entry.touchedAt = now();
-        notify(entry);
+        scheduleNotify(entry);
       },
       complete: () => {
         entry.loading = false;
@@ -143,9 +168,11 @@ function startPage(entry: Entry): void {
       error: () => {
         entry.loading = false;
         entry.pageSub = null;
-        // エラーは完了扱いにしない（再可視で再試行できるよう cursor は維持）。
+        // エラーは完了扱いにしない（再試行できるよう cursor は維持）。
+        // すぐに試すと失敗を短い間隔で繰り返すので、少し待つ。
+        entry.retryAt = now() + RETRY_DELAY;
         notify(entry);
-        scheduleTick();
+        setTimeout(scheduleTick, RETRY_DELAY);
       }
     });
 }
@@ -160,7 +187,7 @@ function tick(): void {
 
   const eligible: { e: Entry; visible: boolean }[] = [];
   for (const e of entries.values()) {
-    if (e.refCount <= 0 || e.complete || e.loading) continue;
+    if (e.refCount <= 0 || e.complete || e.loading || t < e.retryAt) continue;
     if (e.visibleCount > 0) eligible.push({ e, visible: true });
     else if (t < e.graceUntil) eligible.push({ e, visible: false });
   }
@@ -207,6 +234,7 @@ export function openReactions(id: string, listener: Listener): ReactionHandle {
   entry.touchedAt = now();
   entry.listeners.add(listener);
   // キャッシュ即時再生（再オープンでも真っ白にならない）
+  takeIncoming(entry);
   listener(entry.events, { complete: entry.complete });
   scheduleTick();
 
@@ -237,10 +265,13 @@ export function openReactions(id: string, listener: Listener): ReactionHandle {
       entry.refCount = Math.max(0, entry.refCount - 1);
       entry.touchedAt = now();
       // 誰も見ていないなら取得中ページを中断（cursor は維持、再オープンで再開）。
-      if (entry.refCount === 0 && entry.pageSub) {
-        entry.pageSub.unsubscribe();
-        entry.pageSub = null;
-        entry.loading = false;
+      if (entry.refCount === 0) {
+        if (entry.pageSub) {
+          entry.pageSub.unsubscribe();
+          entry.pageSub = null;
+          entry.loading = false;
+        }
+        takeIncoming(entry);
       }
       evictIdle();
       scheduleTick();

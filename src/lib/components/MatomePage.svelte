@@ -18,6 +18,7 @@
     publishReaction
   } from '$lib/services/NostrClient';
   import type { Note } from '$lib/types';
+  import { copyText } from '$lib/utils/clipboard';
   import { profiles, requestProfile } from '$lib/stores/profiles';
   import { currentUser } from '$lib/stores/auth';
   import { markDeleted } from '$lib/stores/deletedMatomes';
@@ -264,6 +265,7 @@
 
   function formatDate(unixSeconds: number): string {
     const d = new Date(unixSeconds * 1000);
+    if (isNaN(d.getTime())) return '日時不明';
     return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
   }
 
@@ -341,11 +343,20 @@
   }
 
   // share actions
+  // コピーの結果は見た目ではアイコンや項目名の変化で示す。読み上げ用に文字でも知らせる。
+  let copyStatus = '';
+  const COPY_FAILED = 'コピーできませんでした';
+  async function copyWithStatus(text: string): Promise<boolean> {
+    const ok = await copyText(text);
+    copyStatus = ok ? 'コピーしました' : COPY_FAILED;
+    setTimeout(() => (copyStatus = ''), 1500);
+    return ok;
+  }
+
   let copiedUrl = false;
   async function copyUrl(): Promise<void> {
     if (!matome) return;
-    await navigator.clipboard.writeText(`${matome.title} #まとめたー #nostr\n${shareUrl}`);
-    copiedUrl = true;
+    copiedUrl = await copyWithStatus(`${matome.title} #まとめたー #nostr\n${shareUrl}`);
     setTimeout(() => {
       copiedUrl = false;
     }, 1500);
@@ -363,7 +374,7 @@
 
   // ⋮ menu
   let menuOpen = false;
-  let copiedNaddr = false;
+  let copyNaddrLabel = '';
   let editMenuOpen = false;
 
   let menuBtn: HTMLButtonElement;
@@ -424,11 +435,14 @@
 
   async function copyNaddr(): Promise<void> {
     if (!matome) return;
-    await navigator.clipboard.writeText(matome.naddr);
-    copiedNaddr = true;
+    const ok = await copyWithStatus(matome.naddr);
+    copyNaddrLabel = ok ? 'コピーしました' : COPY_FAILED;
     setTimeout(() => {
-      copiedNaddr = false;
+      copyNaddrLabel = '';
+      // メニューごと消えるので、中にあったフォーカスは開いたボタンに戻す
+      const hadFocus = menuEl?.contains(document.activeElement);
       menuOpen = false;
+      if (hadFocus) menuBtn?.focus();
     }, 1500);
   }
 
@@ -477,8 +491,7 @@
   $: jsonText = matome ? JSON.stringify(matome.rawEvent, null, 2) : '';
 
   async function copyJson(): Promise<void> {
-    await navigator.clipboard.writeText(jsonText);
-    copiedJson = true;
+    copiedJson = await copyWithStatus(jsonText);
     setTimeout(() => {
       copiedJson = false;
     }, 1500);
@@ -493,6 +506,8 @@
     <meta name="description" content={matome.summary} />
   {/if}
 </svelte:head>
+
+<span class="sr-only" role="status">{copyStatus}</span>
 
 <div class="wrap">
   <div class="nav-row">
@@ -509,6 +524,7 @@
             stroke-width="2.5"
             stroke-linecap="round"
             stroke-linejoin="round"
+            aria-hidden="true"
           >
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -525,6 +541,7 @@
             stroke-width="2.5"
             stroke-linecap="round"
             stroke-linejoin="round"
+            aria-hidden="true"
           >
             <polyline points="3 6 5 6 21 6" />
             <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
@@ -553,6 +570,7 @@
               stroke-width="2.5"
               stroke-linecap="round"
               stroke-linejoin="round"
+              aria-hidden="true"
             >
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -567,6 +585,7 @@
               stroke-width="2.5"
               stroke-linecap="round"
               stroke-linejoin="round"
+              aria-hidden="true"
             >
               <polyline points="6 9 12 15 18 9" />
             </svg>
@@ -588,6 +607,7 @@
                   stroke-width="2"
                   stroke-linecap="round"
                   stroke-linejoin="round"
+                  aria-hidden="true"
                 >
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                   <polyline points="7 10 12 15 17 10" />
@@ -611,6 +631,7 @@
                   stroke-width="2"
                   stroke-linecap="round"
                   stroke-linejoin="round"
+                  aria-hidden="true"
                 >
                   <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                   <polyline points="15 3 21 3 21 9" />
@@ -700,7 +721,7 @@
         <a
           href={authorNpub ? `${base}/${authorNpub}` : undefined}
           class="detail-author-link"
-          aria-label="{authorName} のユーザーページ"
+          aria-label="{authorName} {shortNpubFromPubkey(matome.pubkey)} のユーザーページ"
         >
           <div class="detail-avatar" style="background:{authorStyle.bg};color:{authorStyle.fg};">
             {#if authorPicture && !authorImgFailed}
@@ -733,7 +754,7 @@
           class="fav-btn"
           class:is-faved={faved}
           title={faved ? 'ふぁぼ済み' : 'ふぁぼ'}
-          aria-label={faved ? 'ふぁぼ済み' : 'ふぁぼ'}
+          aria-label="{faved ? 'ふぁぼ済み' : 'ふぁぼ'}、{favCount}件"
           aria-pressed={faved}
           disabled={faved || favSending}
           on:click={sendFav}
@@ -759,7 +780,7 @@
           <button
             class="nos-btn"
             title="Nostrクライアントでシェア"
-            aria-label="Nostrクライアントでシェア"
+            aria-label="Nos：Nostrクライアントでシェア"
             aria-haspopup="dialog"
             on:click={() => (showShareDialog = true)}
           >
@@ -768,7 +789,7 @@
 
           <!-- X -->
           <button class="share-btn" title="Xでシェア" aria-label="Xでシェア" on:click={shareX}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path
                 d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.742l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"
               />
@@ -790,6 +811,7 @@
                 fill="none"
                 stroke="currentColor"
                 stroke-width="3"
+                aria-hidden="true"
               >
                 <polyline points="20 6 9 17 4 12" />
               </svg>
@@ -801,6 +823,7 @@
                 fill="none"
                 stroke="currentColor"
                 stroke-width="2"
+                aria-hidden="true"
               >
                 <rect x="9" y="9" width="13" height="13" rx="2" />
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -819,7 +842,13 @@
               aria-expanded={menuOpen}
               on:click={handleMenuToggle}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
                 <circle cx="12" cy="5" r="2" />
                 <circle cx="12" cy="12" r="2" />
                 <circle cx="12" cy="19" r="2" />
@@ -827,7 +856,8 @@
             </button>
             {#if menuOpen}
               <div class="menu-dropdown" role="menu" use:menuKeys bind:this={menuEl}>
-                <button class="menu-item" role="menuitem" on:click={copyNaddr}>
+                <!-- 結果を項目名で見せるので、クリックですぐにはメニューを閉じない -->
+                <button class="menu-item" role="menuitem" on:click|stopPropagation={copyNaddr}>
                   <svg
                     width="13"
                     height="13"
@@ -835,11 +865,12 @@
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2"
+                    aria-hidden="true"
                   >
                     <rect x="9" y="9" width="13" height="13" rx="2" />
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
                   </svg>
-                  {copiedNaddr ? 'コピーしました' : 'naddr1 をコピー'}
+                  {copyNaddrLabel || 'naddr1 をコピー'}
                 </button>
                 <div class="menu-divider"></div>
                 <button
@@ -857,6 +888,7 @@
                     fill="none"
                     stroke="currentColor"
                     stroke-width="2"
+                    aria-hidden="true"
                   >
                     <polyline points="16 18 22 12 16 6" />
                     <polyline points="8 6 2 12 8 18" />
@@ -1005,6 +1037,8 @@
     on:keydown={(e) => e.key === 'Escape' && (showJson = false)}
   >
     <div class="json-modal">
+      <!-- モーダルの外の読み上げは止まるので、コピーの結果はこの中でも知らせる -->
+      <span class="sr-only" role="status">{copyStatus}</span>
       <div class="json-header">
         <span>Raw Event JSON</span>
         <div class="json-header-actions">
@@ -1017,6 +1051,7 @@
                 fill="none"
                 stroke="currentColor"
                 stroke-width="3"
+                aria-hidden="true"
               >
                 <polyline points="20 6 9 17 4 12" />
               </svg>
@@ -1029,6 +1064,7 @@
                 fill="none"
                 stroke="currentColor"
                 stroke-width="2"
+                aria-hidden="true"
               >
                 <rect x="9" y="9" width="13" height="13" rx="2" />
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
@@ -1041,7 +1077,9 @@
           >
         </div>
       </div>
-      <pre class="json-body">{jsonText}</pre>
+      <!-- 長い JSON をキーボードでもスクロールできるよう、フォーカスを受けられるようにする -->
+      <!-- svelte-ignore a11y-no-noninteractive-tabindex -->
+      <pre class="json-body" tabindex="0">{jsonText}</pre>
     </div>
   </div>
 {/if}

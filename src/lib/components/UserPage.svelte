@@ -19,6 +19,7 @@
   import Avatar from '$lib/components/Avatar.svelte';
   import Spinner from '$lib/components/Spinner.svelte';
   import QuotedNote from '$lib/components/QuotedNote.svelte';
+  import { copyText } from '$lib/utils/clipboard';
   import { parseNostrRefs, extractImages } from '$lib/utils/nostrContent';
 
   export let npub: string;
@@ -245,7 +246,7 @@
   let npubMenuOpen = false;
   let npubMenuX = 0;
   let npubMenuY = 0;
-  let copyToast = false;
+  let copyToast = '';
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   let removeNpubDocListener: (() => void) | null = null;
   let npubBtn: HTMLButtonElement;
@@ -291,16 +292,13 @@
   async function copyNpub(): Promise<void> {
     if (!pubkey) return;
     closeNpubMenu(true);
-    try {
-      await navigator.clipboard.writeText(nip19.npubEncode(pubkey));
-      copyToast = true;
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        copyToast = false;
-      }, 2000);
-    } catch {
-      /* clipboard API 利用不可 */
-    }
+    copyToast = (await copyText(nip19.npubEncode(pubkey)))
+      ? 'コピーしました'
+      : 'コピーできませんでした';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      copyToast = '';
+    }, 2000);
   }
 
   function hideBioImg(e: Event): void {
@@ -370,6 +368,7 @@
                     stroke-width="2.2"
                     stroke-linecap="round"
                     stroke-linejoin="round"
+                    aria-hidden="true"
                   >
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
                     <polyline points="15 3 21 3 21 9" />
@@ -571,8 +570,9 @@
   </div>
 {/if}
 
+<span class="sr-only" role="status">{copyToast}</span>
 {#if copyToast}
-  <div class="copy-toast">コピーしました</div>
+  <div class="copy-toast" aria-hidden="true">{copyToast}</div>
 {/if}
 
 <style>

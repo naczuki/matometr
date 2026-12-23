@@ -1,7 +1,30 @@
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
+import { isSafeUrl } from './nostrContent';
+import { URL_SOURCE, trimUrlEnd } from './url';
 
 marked.setOptions({ breaks: true });
+
+// 本文にそのまま書かれた URL の自動リンク。marked の既定は空白までを URL とみなすので、
+// 「https://example.com/foo。次へ」のような日本語の文では後ろの文章までリンクになってしまう。
+const BARE_URL_RE = new RegExp(`^${URL_SOURCE}`, 'i');
+marked.use({
+  tokenizer: {
+    url(src) {
+      const match = BARE_URL_RE.exec(src);
+      if (!match) return false; // www. やメールアドレスは既定の処理に任せる
+      const url = trimUrlEnd(match[0]);
+      if (!isSafeUrl(url)) return false;
+      return {
+        type: 'link',
+        raw: url,
+        text: url,
+        href: url,
+        tokens: [{ type: 'text', raw: url, text: url }]
+      };
+    }
+  }
+});
 
 export type HtmlSegment = { type: 'html'; html: string };
 export type NeventSegment = { type: 'nevent'; ref: string };

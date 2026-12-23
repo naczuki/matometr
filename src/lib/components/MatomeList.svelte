@@ -59,6 +59,10 @@
   // EOSE もダウンも返さず詰まったリレーがいても、この時間で打ち切って表示を進める。
   // 期限内に返事のないリレーは（空バケット＝0件として）枯渇扱いにし、以降は叩かない。
   const LOAD_TIMEOUT_MS = 4000;
+  // 応答の遅いリレーがいても、この時間がたち、受信が落ち着いたら、届いている分だけを先に見せる
+  // （続きのカーソルの計算は、全リレーがそろうか LOAD_TIMEOUT_MS で打ち切ったときに行う）。
+  const PREVIEW_AFTER_MS = 800;
+  const PREVIEW_QUIET_MS = 250;
 
   type FeedType = 'nosli' | 'matometr';
 
@@ -114,7 +118,18 @@
     }
   }
 
+  // 最初の読み込みが確定したか。確定前のカーソルは続きの取得にも一覧の記憶にも使えない。
+  let settled = false;
+  // 進行中の最初の読み込みを取りやめる（取り直し・画面を離れたとき）
+  let cancelInitialLoad: (() => void) | null = null;
+
+  function newestFirst(a: Matome, b: Matome): number {
+    return b.createdAt - a.createdAt;
+  }
+
   function initialLoad(): Promise<void> {
+    cancelInitialLoad?.();
+    settled = false;
     subs.forEach((s) => s.unsubscribe());
     subs = [];
     rawMap.clear();
@@ -132,6 +147,7 @@
       let pending = 2;
       let finalized = false;
       let timeoutId: ReturnType<typeof setTimeout> | null = null;
+      let previewId: ReturnType<typeof setTimeout> | null = null;
       const nosliBuckets = new Map<string, Matome[]>();
       const matometrBuckets = new Map<string, Matome[]>();
       for (const r of RELAYS) {
@@ -139,14 +155,37 @@
         matometrBuckets.set(r, []);
       }
 
+      function stopTimers(): void {
+        if (timeoutId) clearTimeout(timeoutId);
+        if (previewId) clearTimeout(previewId);
+        timeoutId = previewId = null;
+      }
+
+      cancelInitialLoad = () => {
+        if (finalized) return;
+        finalized = true;
+        stopTimers();
+        resolve();
+      };
+
+      // 届いている分を先に見せる。並びが何度も動かないよう、確定までに一度だけ。
+      let previewCount = 0;
+      function showPreview(): void {
+        if (rawMap.size === 0 || rawMap.size !== previewCount) {
+          previewCount = rawMap.size;
+          previewId = setTimeout(showPreview, PREVIEW_QUIET_MS);
+          return;
+        }
+        matomes = [...rawMap.values()].sort(newestFirst).slice(0, BATCH_SIZE);
+        loading = false;
+        loadingMore = true; // 確定するまで「もっと見る」は押せない
+      }
+
       // 全リレーが complete／ダウンするか、LOAD_TIMEOUT_MS で打ち切られたら一度だけ確定。
       function finalize(): void {
         if (finalized) return;
         finalized = true;
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          timeoutId = null;
-        }
+        stopTimers();
         // 確定後に遅れて届くイベントでバケットがずれないよう購読を止める
         for (const s of subs) s.unsubscribe();
 
@@ -163,7 +202,7 @@
           const m = rawMap.get(k);
           if (m) candidates.push(m);
         }
-        const sorted = candidates.sort((a, b) => b.createdAt - a.createdAt);
+        const sorted = candidates.sort(newestFirst);
         const adopted = sorted.slice(0, BATCH_SIZE);
         const adoptedKeys = new Set(adopted.map((m) => `${m.pubkey}:${m.dTag}`));
 
@@ -177,7 +216,9 @@
 
         matomes = adopted;
         loading = false;
+        loadingMore = false;
         hasMore = computeHasMore();
+        settled = true;
         resolve();
         applyReactionCounts(adopted);
       }
@@ -208,7 +249,10 @@
       });
 
       subs = [s1, s2];
-      timeoutId = setTimeout(finalize, LOAD_TIMEOUT_MS);
+      if (!finalized) {
+        timeoutId = setTimeout(finalize, LOAD_TIMEOUT_MS);
+        previewId = setTimeout(showPreview, PREVIEW_AFTER_MS);
+      }
     });
   }
 
@@ -226,6 +270,7 @@
     matomes = cache.matomes;
     hasMore = cache.hasMore;
     loading = false;
+    settled = true;
   }
 
   onMount(() => {
@@ -434,8 +479,9 @@
   }
 
   onDestroy(() => {
+    cancelInitialLoad?.();
     subs.forEach((s) => s.unsubscribe());
-    if (matomes.length > 0) {
+    if (settled && matomes.length > 0) {
       listCache = {
         matomes,
         rawMap: new Map(rawMap),

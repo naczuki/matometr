@@ -109,3 +109,30 @@ describe('parseMarkdownContent', () => {
     expect(segments[1]).toEqual({ type: 'nevent', ref: `nostr:${nevent}` });
   });
 });
+
+describe('本文にそのまま書かれた URL の自動リンク', () => {
+  const links = (text: string) =>
+    [...dom(renderInlineMarkdown(text)).querySelectorAll('a')].map((a) => a.textContent);
+
+  it('直後の句読点・かっこから先をリンクに含めない', () => {
+    expect(links('見て https://example.com/foo。次へ')).toEqual(['https://example.com/foo']);
+    expect(links('（https://example.com/foo）です')).toEqual(['https://example.com/foo']);
+    expect(links('https://example.com/a、https://example.com/b')).toEqual([
+      'https://example.com/a',
+      'https://example.com/b'
+    ]);
+  });
+
+  it('日本語のパス・対になったかっこ・強調の中の URL は壊さない', () => {
+    expect(links('https://ja.wikipedia.org/wiki/日本 です')).toEqual([
+      'https://ja.wikipedia.org/wiki/日本'
+    ]);
+    expect(links('https://example.com/a_(b).')).toEqual(['https://example.com/a_(b)']);
+    expect(links('**https://example.com/foo**')).toEqual(['https://example.com/foo']);
+  });
+
+  it('URL に含まれる記号で HTML を組み立てられない', () => {
+    const el = dom(renderInlineMarkdown("https://example.com/?a=1&b='onclick=alert(1)"));
+    expect(el.querySelector('a')?.getAttributeNames()).toEqual(['href']);
+  });
+});

@@ -6,7 +6,7 @@
   import { nip19 } from 'nostr-tools';
   import type { AddressPointer } from 'nostr-tools/nip19';
   import { fetchMatomeByAddress, updateMatome } from '$lib/services/NostrClient';
-  import { currentUser } from '$lib/stores/auth';
+  import { authReady, currentUser } from '$lib/stores/auth';
   import { markMatomeListStale } from '$lib/stores/matomeListFreshness';
   import BlockEditor from '$lib/components/BlockEditor.svelte';
   import AnnounceModal from '$lib/components/AnnounceModal.svelte';
@@ -186,7 +186,12 @@
   <title>{title ? `${title} を編集` : 'まとめを編集'} | まとめたー</title>
 </svelte:head>
 
-{#if !$currentUser}
+{#if !$currentUser && !$authReady}
+  <div class="gate">
+    <h1 class="sr-only">まとめを編集</h1>
+    <p class="gate-msg">ログイン状態を確認しています…</p>
+  </div>
+{:else if !$currentUser}
   <div class="gate">
     <h1 class="sr-only">まとめを編集</h1>
     <p class="gate-msg">編集するにはログインが必要です。</p>
